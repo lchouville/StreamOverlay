@@ -7,14 +7,14 @@
 <style>
   /* Canvas de reference : 1920x1080. Scene "jeu en plein ecran" : le jeu occupe tout l'ecran et
      seule la cam est encadree. Tout le reste est 100% transparent : place cette source au-dessus
-     du jeu et de la cam, la cam se place dans le cadre (340x192 a l interieur des anneaux), collee au coin : les deux cotes du cadre contre le bord de l ecran depassent hors canvas, seuls 2 segments restent visibles.
+     du jeu et de la cam, la cam se place dans le cadre (340x192 a l interieur des anneaux), collee au coin : la cam est a cheval sur le bord de l ecran, seule sa moitie cote interieur est dans le champ (l autre moitie, et le cadre qui va avec, depassent hors canvas).
      Position de la cam : ?pos=hd (haut-droite, defaut), hg, bd, bg. */
   body { width: 1920px; height: 1080px; position: relative; }
 
-  #cam-rect { position: absolute; width: 360px; height: 212px; left: 1570px; top: -10px; }
-  body.hg #cam-rect { left: -10px; top: -10px; }
-  body.bd #cam-rect { left: 1570px; top: 878px; }
-  body.bg #cam-rect { left: -10px; top: 878px; }
+  #cam-rect { position: absolute; width: 360px; height: 212px; left: 1740px; top: -10px; }
+  body.hg #cam-rect { left: -180px; top: -10px; }
+  body.bd #cam-rect { left: 1740px; top: 878px; }
+  body.bg #cam-rect { left: -180px; top: 878px; }
 
   .ring { position: absolute; inset: 0; pointer-events: none; }
   #cam-rect .ring-outer { --bw: 4px; border: 2px solid var(--gold); border-radius: 14px; box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 16px rgba(106, 63, 224, 0.28); }
