@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Les regles (qui peut faire quoi) sont dans le meme fichier que celui de la carte du ciel, pour que les deux donnent le meme resultat.
-const { commande, appliquer, normaliser, norm, completerCouleur } = require('../../user/SaphirSchwarz/elements/ciel-regles.js');
+const { commandes, appliquer, normaliser, norm, completerCouleur } = require('../../user/SaphirSchwarz/elements/ciel-regles.js');
 
 // ---- lecture du chat -------------------------------------------------------------------
 function lireTags(brut) {
@@ -60,13 +60,15 @@ async function main() {
     nomsVus[m.login] = m.nom;
     if (m.ts <= etat.dernier) continue;
     if (m.reponse) m.couleurReponse = vues[m.reponse];
-    const c = commande(m); if (!c) continue;
-    if (c.cible && nomsVus[c.cible]) c.nomCible = nomsVus[c.cible];             // pseudo avec ses majuscules, tel qu'il s'ecrit dans le chat
-    if (c.cible && !c.couleurCible) c.couleurCible = vues[c.cible] || '';      // 1) couleur vue dans le chat recent
+    const cs = commandes(m); if (!cs.length) continue;
     dernier = Math.max(dernier, m.ts);
-    const r = appliquer(etat, streamer, c);
-    if (r) { faits.push(c.commande + ' ' + r); if (r.startsWith('ajoute') && await completerCouleur(etat, c)) faits.push('couleur ' + c.cible); }   // 2) sinon, service ivr
-    else console.error('Ignore : ' + c.par + ' ' + c.commande + ' ' + (c.cible || '') + ' ' + c.action);
+    for (const c of cs) {                                                       // une commande par pseudo vise
+      if (c.cible && nomsVus[c.cible]) c.nomCible = nomsVus[c.cible];           // pseudo avec ses majuscules, tel qu'il s'ecrit dans le chat
+      if (c.cible && !c.couleurCible) c.couleurCible = vues[c.cible] || '';    // 1) couleur vue dans le chat recent
+      const r = appliquer(etat, streamer, c);
+      if (r) { faits.push(c.commande + ' ' + r); if (r.startsWith('ajoute') && await completerCouleur(etat, c)) faits.push('couleur ' + c.cible); }   // 2) sinon, service ivr
+      else console.error('Ignore : ' + c.par + ' ' + c.commande + ' ' + (c.cible || '') + ' ' + c.action);
+    }
   }
   if (dernier === etat.dernier) process.exit(0);                              // aucune nouvelle commande
 
