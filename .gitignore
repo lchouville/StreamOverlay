@@ -15,3 +15,7 @@ twitch-obs.txt
 
 # captures/logs temporaires des tests navigateur
 .playwright-mcp/
+
+# secrets locaux (jamais dans le depot)
+.env
+.env.*

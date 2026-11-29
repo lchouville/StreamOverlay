@@ -1,0 +1,70 @@
+// =====================================================================================
+// REGLES DES COMMANDES !ciel / !modo : un seul code, utilise par la carte du ciel (ciel.html, en direct dans le navigateur)
+// ET par le workflow GitHub (.github/scripts/ciel-update.js, qui enregistre le resultat). Les deux appliquent les memes
+// messages dans le meme ordre, donc arrivent au meme resultat.
+//
+//   !ciel                         la personne s'ajoute a la carte
+//   !ciel <pseudo> add|remove     ajoute / retire quelqu'un (droits.ciel)
+//   !modo <pseudo> add [role]     donne un role (defaut "modo") (droits.modo : streamer seulement par defaut)
+//   !modo <pseudo> remove         retire le role
+//
+// etat = { ciel: { viewers: [ { login, nom } ] }, modo: { droits: { ciel: [roles], modo: [roles] }, roles: { pseudo: role } } }
+// Le streamer peut toujours tout faire. Un role ne donne des droits que s'il figure dans `droits`.
+// Message = { login (minuscules, donne par Twitch : non usurpable), nom (pseudo affiche), texte, ts }.
+// =====================================================================================
+(function (racine, fabrique) {
+  if (typeof module === 'object' && module.exports) module.exports = fabrique(); else racine.CielRegles = fabrique();
+})(this, function () {
+  var LOGIN = /^[a-z0-9_]{1,25}$/, ROLE = /^[a-z0-9_-]{1,20}$/, MAX_VIEWERS = 2000000;
+  var norm = function (t) { return String(t || '').trim().replace(/^@/, '').toLowerCase(); };
+
+  // Completer / reparer des donnees lues (fichiers absents, vides ou abimes).
+  function normaliser(ciel, modo) {
+    ciel = ciel && typeof ciel === 'object' ? ciel : {}; if (!Array.isArray(ciel.viewers)) ciel.viewers = [];
+    modo = modo && typeof modo === 'object' ? modo : {};
+    modo.droits = Object.assign({ ciel: ['modo'], modo: [] }, modo.droits || {});
+    modo.roles = modo.roles && typeof modo.roles === 'object' ? modo.roles : {};
+    return { ciel: ciel, modo: modo };
+  }
+
+  // Texte d'un message -> commande, ou null (pas une commande, ou mal formee).
+  function commande(msg) {
+    var mots = String(msg.texte || '').trim().split(/\s+/), mot = mots[0].toLowerCase(), args = mots.slice(1);
+    if (mot !== '!ciel' && mot !== '!modo') return null;
+    var c = { commande: mot.slice(1), par: norm(msg.login), nom: msg.nom || msg.login, cible: '', action: '', role: '', nomCible: '' };
+    if (!args.length) return c.commande === 'ciel' ? c : null;                 // !modo demande une cible et une action
+    c.cible = norm(args[0]); c.nomCible = args[0].replace(/^@/, ''); c.action = norm(args[1]);
+    if (c.action !== 'add' && c.action !== 'remove') return null;
+    if (c.commande === 'modo' && c.action === 'add' && args[2]) c.role = norm(args[2]);
+    if (args.length > (c.role ? 3 : 2)) return null;
+    return LOGIN.test(c.cible) ? c : null;
+  }
+
+  // Applique une commande sur l'etat (modifie `etat`). Renvoie un court compte rendu, ou '' si rien n'a change.
+  function appliquer(etat, streamer, c) {
+    var ciel = etat.ciel, modo = etat.modo;
+    if (!LOGIN.test(c.par)) return '';
+    var peut = function (cmd) { return c.par === streamer || (modo.droits[cmd] || []).indexOf(modo.roles[c.par]) >= 0; };
+    if (c.commande === 'ciel') {
+      var login = c.cible || c.par;                                           // sans cible : la personne s'ajoute elle-meme
+      if (c.cible && !peut('ciel')) return '';
+      var i = ciel.viewers.findIndex(function (v) { return v.login === login; });
+      if (!c.cible || c.action === 'add') {
+        if (i >= 0 || ciel.viewers.length >= MAX_VIEWERS) return '';
+        var nom = String(c.cible ? c.nomCible : c.nom).replace(/[^\w]/g, '').slice(0, 25);
+        ciel.viewers.push({ login: login, nom: nom.toLowerCase() === login ? nom : login });   // le pseudo affiche ne peut differer du login que par la casse
+        return 'ajoute ' + login;
+      }
+      if (i >= 0) { ciel.viewers.splice(i, 1); return 'retire ' + login; }
+    } else if (c.commande === 'modo') {
+      if (!peut('modo') || c.cible === streamer) return '';
+      if (c.action === 'add') {
+        var r = c.role || 'modo';
+        if (ROLE.test(r) && modo.roles[c.cible] !== r) { modo.roles[c.cible] = r; return c.cible + ' = ' + r; }
+      } else if (c.cible in modo.roles) { delete modo.roles[c.cible]; return 'retire ' + c.cible; }
+    }
+    return '';
+  }
+
+  return { commande: commande, appliquer: appliquer, normaliser: normaliser, norm: norm };
+});

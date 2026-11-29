@@ -10,6 +10,7 @@
      On est a l'interieur d'une sphere de taille fixe (celle d'un ciel d'1 milliard de constellations), constellations sur sa paroi,
      rangees en spirale a partir du pole nord, dans l'ordre d'arrivee :
      glisser = tourner, molette = se rapprocher / s'eloigner de la paroi (vers le curseur), double-clic = vue d'accueil.
+     Les commandes !ciel / !modo du chat s'appliquent en direct (voir ciel-regles.js) et sont enregistrees par le workflow ciel.yml.
      Tests (viewers factices) : ?n=10 | 100 | 1000 | 10000 | 100000 | 1000000 */
   html, body { background: #05081a; color: var(--text-cream); }
   #ciel { position: fixed; inset: 0; }
@@ -33,6 +34,8 @@
     </div>
   </div>
 
+<script src="elements/twitch-chat.js"></script>
+<script src="elements/ciel-regles.js"></script>
 <script src="elements/constellations.js"></script>
 <script>
   const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -329,16 +332,28 @@
   const n = parseInt(params.get('n'), 10);
   if (n) charger(Math.min(n, 2000000), null, null);
   else {
-    // Liste lue sur la branche de donnees (mise a jour par le workflow ciel.yml) ; data/ciel.json (vide) sert de secours en local.
-    const DEPOT = 'lchouville/StreamOverlay';
-    const lire = () => fetch('https://raw.githubusercontent.com/' + DEPOT + '/ciel-data/ciel.json?t=' + Math.floor(Date.now() / 30000), { cache: 'no-store' })
-      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .catch(() => fetch('data/ciel.json', { cache: 'no-cache' }).then(r => r.json()));
-    const actualiser = () => lire().then(d => {
-      const v = (d.viewers || []).filter(x => x && /^\w{1,25}$/.test(x.login || '')), pareil = dejaVu && v.length === N && v.every((x, i) => x.login === logins[i]);
-      if (!pareil) charger(v.length, v.map(x => x.login), v.map(x => String(x.nom || x.login)));
-    }).catch(() => { if (!dejaVu) charger(0, [], []); });
-    actualiser(); setInterval(actualiser, 60000);
+    // Etat enregistre par le workflow (branche ciel-data) + commandes !ciel / !modo lues sur le chat DEPUIS : tout ce qui
+    // s'ecrit pendant que la page est ouverte s'applique tout de suite, sans attendre le workflow. Les regles sont les memes
+    // que celles du workflow (elements/ciel-regles.js), donc le resultat est identique une fois enregistre.
+    const DEPOT = 'lchouville/StreamOverlay', CHAINE = (params.get('chaine') || 'saphirschwarz').toLowerCase();
+    const raw = f => fetch('https://raw.githubusercontent.com/' + DEPOT + '/ciel-data/' + f + '?t=' + Math.floor(Date.now() / 30000), { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    let etat = null, dernier = 0, pret = false, aRedessiner = false;
+    const file = [], vus = new Set();
+    const afficher = () => { const v = etat.ciel.viewers; charger(v.length, v.map(x => x.login), v.map(x => x.nom)); };
+    function traiter(msg) {
+      if (msg.ts <= dernier) return;                                        // deja pris en compte dans l'etat enregistre
+      const cle = msg.ts + '|' + msg.login + '|' + msg.texte; if (vus.has(cle)) return; vus.add(cle); if (vus.size > 5000) vus.clear();
+      const c = CielRegles.commande(msg);
+      if (c && CielRegles.appliquer(etat, CHAINE, c)) { if (pret) afficher(); else aRedessiner = true; }
+    }
+    Promise.all([raw('ciel.json').catch(() => fetch('data/ciel.json').then(r => r.json()).catch(() => null)), raw('modo.json').catch(() => null), raw('etat.json').catch(() => ({}))])
+      .then(([c, m, e]) => {
+        etat = CielRegles.normaliser(c, m); dernier = Number(e && e.dernier) || 0; afficher();
+        return ecouterChatTwitch.historique(CHAINE, traiter);                // commandes recentes pas encore enregistrees
+      })
+      .then(() => { file.splice(0).forEach(traiter); pret = true; if (aRedessiner) afficher(); });
+    ecouterChatTwitch(CHAINE, msg => { if (pret) traiter(msg); else file.push(msg); });   // en direct, des maintenant
   }
 </script>
 </body>

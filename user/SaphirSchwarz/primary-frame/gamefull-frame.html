@@ -32,10 +32,7 @@
   </div>
 
 <script src="../elements/motifs.js"></script>
-<script src="../elements/twitch-chat.js"></script>
-<script src="../elements/ciel-commandes.js"></script>
 <script>
-  CielCommandes.init();   // !ciel / !modo (jeton ?gh=... une fois, voir ciel-commandes.js)
   const pos = new URLSearchParams(location.search).get('pos');
   if (['hg', 'bd', 'bg'].includes(pos)) document.body.classList.add(pos);
 
