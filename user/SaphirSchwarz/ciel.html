@@ -188,9 +188,9 @@
   const dots = new Float32Array(2 * 200000);
   function dessinerUne(i, px, py, bw) {
     const f = formeDe(i), q = bw / LARG, x0 = px - bw / 2, y0 = py - bw * HAUT / LARG / 2, X = p => x0 + p.x * q, Y = p => y0 + p.y * q;
-    if (bw >= 30) {                                                          // voile de nebuleuse derriere la constellation
+    if (bw >= 8) {                                                           // voile de nebuleuse derriere la constellation (visible de plus loin)
       const cx = px, cy = y0 + bw * HAUT / LARG / 2, rr = bw * 0.62, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr);
-      g.addColorStop(0, 'rgba(' + f.teinte + ',0.3)'); g.addColorStop(1, 'rgba(' + f.teinte + ',0)'); ctx.fillStyle = g; ctx.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr);
+      g.addColorStop(0, 'rgba(' + f.teinte + ',' + (0.3 * Math.min(1, bw / 30)) + ')'); g.addColorStop(1, 'rgba(' + f.teinte + ',0)'); ctx.fillStyle = g; ctx.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr);
     }
     if (bw >= 12) {                                                          // traits : lueur large + trait fin, plus faibles pres des etoiles
       f.liens.forEach((l, j) => {
@@ -204,7 +204,7 @@
     }
     f.pts.forEach(p => {                                                     // etoiles : petit halo teinte, coeur colore + coeur blanc
       const rr = Math.max(0.7, p.r * q), sx = X(p), sy = Y(p);
-      if (bw >= 20) { const hr = rr * 5; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(horloge * 1.3 + p.ph * 2); ctx.drawImage(halo(f.couleur || p.c), sx - hr, sy - hr, 2 * hr, 2 * hr); ctx.globalAlpha = 1; }
+      if (bw >= 10) { const hr = rr * 5; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(horloge * 1.3 + p.ph * 2); ctx.drawImage(halo(f.couleur || p.c), sx - hr, sy - hr, 2 * hr, 2 * hr); ctx.globalAlpha = 1; }
       ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(sx, sy, rr, 0, PI2); ctx.fill();
       if (rr > 1.6) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, rr * 0.45, 0, PI2); ctx.fill(); }
     });
@@ -246,7 +246,7 @@
       vis.push(c); nvis += cnt;
     }
     // 2. points : gros = constellation, petit = point (au plus ~1 par pixel, donc on en saute quand ils sont trop nombreux)
-    const saut = Math.max(1, Math.ceil(nvis / maxPts)); let nd = 0, ndet = 0; scintille = false;
+    const saut = Math.max(1, Math.ceil(nvis / maxPts)); let nd = 0, ndet = 0; scintille = false; const colores = [];
     for (const c of vis) for (let j = debut[c]; j < debut[c + 1]; j++) {
       const i = ordre[j], dx = dirs[3 * i], dy = dirs[3 * i + 1], dz = dirs[3 * i + 2];
       const vx = dx - camX, vy = dy - camY, vz = dz - camZ, d = Math.sqrt(vx * vx + vy * vy + vz * vz); if (d < 1e-7) continue;
@@ -256,11 +256,17 @@
       if (bw > 4000) continue;
       if (sx + bw < 0 || sy + bw < 0 || sx - bw > w || sy - bw > h) continue;
       if (bw >= 6 && ndet < maxDetail) { ndet++; if (bw >= 20) scintille = true; dessinerUne(i, sx, sy, bw); }
+      else if (couleurs && couleurs[i]) { if (colores.length < 6000) colores.push(sx, sy, i); }              // peu nombreux : toujours dessines, avec leur halo
       else if (j % saut === 0 && nd < dots.length - 2) { dots[nd++] = sx; dots[nd++] = sy; }
     }
     ctx.fillStyle = '#e6eeff'; ctx.beginPath();
     for (let j = 0; j < nd; j += 2) ctx.rect(dots[j] - 0.7, dots[j + 1] - 0.7, 1.4, 1.4);
     ctx.fill();
+    for (let j = 0; j < colores.length; j += 3) {                           // points colores : halo a la couleur du pseudo + point
+      const c = Constellations.clair(couleurs[colores[j + 2]]) || '#e6eeff';
+      ctx.globalAlpha = 0.75; ctx.drawImage(halo(c), colores[j] - 7, colores[j + 1] - 7, 14, 14); ctx.globalAlpha = 1;
+      ctx.fillStyle = c; ctx.fillRect(colores[j] - 1, colores[j + 1] - 1, 2, 2);
+    }
     // 3. constellation trouvee : cercle dore + pseudo
     if (trouve >= 0) {
       const dx = dirs[3 * trouve], dy = dirs[3 * trouve + 1], dz = dirs[3 * trouve + 2], vx = dx - camX, vy = dy - camY, vz = dz - camZ, d = Math.hypot(vx, vy, vz);
@@ -341,10 +347,13 @@
     let etat = null, dernier = 0, pret = false, aRedessiner = false;
     const file = [], vus = new Set();
     const afficher = () => { const v = etat.ciel.viewers; charger(v.length, v.map(x => x.login), v.map(x => x.nom), v.map(x => x.couleur)); };
+    const couleursVues = {};                                                // derniere couleur vue pour chaque pseudo (pour les reponses)
     function traiter(msg) {
+      const col = msg.tags && msg.tags.color; if (col) couleursVues[msg.login] = col;
       if (msg.ts <= dernier) return;                                        // deja pris en compte dans l'etat enregistre
       const cle = msg.ts + '|' + msg.login + '|' + msg.texte; if (vus.has(cle)) return; vus.add(cle); if (vus.size > 5000) vus.clear();
-      msg.couleur = msg.tags && msg.tags.color;                           // couleur du pseudo, donnee par Twitch avec le message
+      msg.couleur = col;                                                  // couleur du pseudo, donnee par Twitch avec le message
+      msg.reponse = ((msg.tags && msg.tags['reply-parent-user-login']) || '').toLowerCase(); msg.nomReponse = msg.tags && msg.tags['reply-parent-display-name']; msg.couleurReponse = couleursVues[msg.reponse];
       const c = CielRegles.commande(msg);
       if (c && CielRegles.appliquer(etat, CHAINE, c)) { if (pret) afficher(); else aRedessiner = true; }
     }
