@@ -1,0 +1,56 @@
+name: Mise a jour du ciel (viewers et roles)
+
+# Declenche par l'overlay OBS quand quelqu'un ecrit !ciel ou !modo dans le chat (voir user/SaphirSchwarz/elements/ciel-commandes.js).
+# Les donnees vivent sur la branche `ciel-data` (creee au premier passage), jamais sur main/develop : pas de commit de donnees
+# melange au code, et la carte du ciel les lit directement sur raw.githubusercontent.com (pas de redeploiement de Pages).
+on:
+  workflow_dispatch:
+    inputs:
+      commande: { description: 'ciel ou modo', required: true, type: string }
+      par:      { description: 'pseudo de la personne qui ecrit la commande', required: true, type: string }
+      cible:    { description: 'pseudo vise (vide : la personne elle-meme, !ciel seulement)', required: false, default: '', type: string }
+      action:   { description: 'add ou remove', required: false, default: '', type: string }
+      nom:      { description: 'pseudo affiche (majuscules)', required: false, default: '', type: string }
+      role:     { description: 'role a donner (!modo ... add)', required: false, default: '', type: string }
+
+permissions:
+  contents: write
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    env:
+      # Les entrees passent par l'environnement, jamais directement dans le script shell (pas d'injection).
+      STREAMER: saphirschwarz
+      COMMANDE: ${{ inputs.commande }}
+      PAR: ${{ inputs.par }}
+      CIBLE: ${{ inputs.cible }}
+      ACTION: ${{ inputs.action }}
+      NOM: ${{ inputs.nom }}
+      ROLE: ${{ inputs.role }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Appliquer la commande sur la branche de donnees
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Plusieurs commandes peuvent arriver en meme temps : on repart de l'etat distant a chaque essai.
+          for essai in 1 2 3 4 5; do
+            rm -rf data; git worktree prune
+            if git ls-remote --exit-code --heads origin ciel-data >/dev/null 2>&1; then
+              git fetch --depth 1 origin ciel-data
+              git worktree add --detach data FETCH_HEAD
+              git -C data checkout -B ciel-data
+            else
+              git worktree add --detach data
+              git -C data checkout --orphan ciel-data
+              git -C data rm -rf . >/dev/null 2>&1 || true
+            fi
+            MSG="$(node .github/scripts/ciel-update.js data)"
+            if [ -z "$MSG" ]; then echo "Rien a changer."; exit 0; fi
+            git -C data add -A
+            git -C data commit -m "$MSG"
+            if git -C data push origin ciel-data; then echo "OK : $MSG"; exit 0; fi
+            sleep $((RANDOM % 5 + 2))
+          done
+          echo "Echec apres 5 essais" >&2; exit 1

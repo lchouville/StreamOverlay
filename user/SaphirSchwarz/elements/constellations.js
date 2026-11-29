@@ -35,7 +35,10 @@ var Constellations = (function () {
     return e;
   }
 
-  function dessin(login) {
+  // Forme d'une constellation (points, liens, etoile principale) : partagee avec la carte du ciel (ciel.html).
+  var PALETTE = ['#fff4dc', '#dfe9ff', '#9fc0ff', '#ffd98a', '#cdb6ff'];       // blanc chaud, blanc bleute, bleu, dore, violet pale
+  var NEBULEUSES = ['106,63,224', '42,75,214', '60,150,220', '150,70,200'];     // teinte du voile derriere chaque constellation (rgb)
+  function forme(login) {
     var r = alea(graine(login)), n = 5 + Math.floor(r() * 4), pts = [], i;
     for (i = 0; i < n; i++) pts.push({
       x: 10 + (LARG - 20) * i / (n - 1) + (r() - .5) * 14,
@@ -46,30 +49,51 @@ var Constellations = (function () {
     for (i = 1; i < n; i++) liens.push([i - 1, i]);
     for (var k = r() < .5 ? 2 : 1; k > 0; k--) { var a = Math.floor(r() * n), b = Math.floor(r() * n); if (Math.abs(a - b) > 1) liens.push([a, b]); }
     var plus = 0; pts.forEach(function (p, j) { if (p.r > pts[plus].r) plus = j; });   // l'etoile principale
+    // Habillage : flux de hasard separe (ne change ni les positions ni les liens ci-dessus).
+    var t = alea(graine(login) ^ 0x85ebca6b);
+    pts.forEach(function (p) {
+      var u = t();
+      p.c = u < .30 ? PALETTE[0] : u < .58 ? PALETTE[1] : u < .75 ? PALETTE[2] : u < .90 ? PALETTE[3] : PALETTE[4];
+      p.ph = t() * 4;                                                                          // phase du scintillement
+    });
+    var forces = liens.map(function () { return 0.55 + t() * 0.45; });                         // eclat de chaque trait
+    return { r: r, pts: pts, liens: liens, plus: plus, forces: forces, teinte: NEBULEUSES[Math.floor(t() * NEBULEUSES.length)] };
+  }
+
+  function dessin(login) {
+    var f = forme(login), r = f.r, pts = f.pts, liens = f.liens, plus = f.plus;
 
     var id = 'cg' + (++idDefs);
     var svg = el('svg', { viewBox: '0 0 ' + LARG + ' ' + HAUT, width: LARG, height: HAUT });
     var defs = el('defs', {}, svg);
-    var glow = el('radialGradient', { id: id }, defs);                                       // halo des etoiles
-    el('stop', { offset: 0, 'stop-color': '#cfe0ff', 'stop-opacity': 0.55 }, glow);
-    el('stop', { offset: 1, 'stop-color': '#cfe0ff', 'stop-opacity': 0 }, glow);
+    function degrade(nom, couleur, o0, o1) {                                                  // radial : couleur -> transparent
+      var g = el('radialGradient', { id: id + nom }, defs);
+      el('stop', { offset: 0, 'stop-color': couleur, 'stop-opacity': o0 }, g);
+      el('stop', { offset: 1, 'stop-color': couleur, 'stop-opacity': o1 }, g);
+    }
+    degrade('n', 'rgb(' + f.teinte + ')', 0.34, 0);                                           // voile (nebuleuse) derriere la constellation
+    el('ellipse', { cx: LARG / 2, cy: HAUT / 2, rx: LARG * 0.62, ry: HAUT * 0.75, fill: 'url(#' + id + 'n)', class: 'voile' }, svg);
+    var vus = {};
+    pts.forEach(function (p) { if (!vus[p.c]) { vus[p.c] = 1; degrade('h' + p.c.slice(1), p.c, 0.4, 0); } });   // halo, une teinte par couleur d'etoile
 
     liens.forEach(function (l, j) {
-      var p = pts[l[0]], q = pts[l[1]];
+      var p = pts[l[0]], q = pts[l[1]], gid = id + 'l' + j;
+      var lg = el('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: p.x, y1: p.y, x2: q.x, y2: q.y }, defs);   // trait : s'estompe pres des etoiles
+      el('stop', { offset: 0, 'stop-color': p.c, 'stop-opacity': 0.12 }, lg);
+      el('stop', { offset: 0.5, 'stop-color': '#f3e6b3', 'stop-opacity': 0.75 * f.forces[j] }, lg);
+      el('stop', { offset: 1, 'stop-color': q.c, 'stop-opacity': 0.12 }, lg);
+      var lueur = el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, class: 'glow' }, svg);
       var ln = el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y }, svg);
-      ln.style.animationDelay = (j * 0.12) + 's';
+      ln.style.stroke = 'url(#' + gid + ')';
+      ln.style.animationDelay = lueur.style.animationDelay = (j * 0.12) + 's';
     });
     pts.forEach(function (p, j) {
       var g = el('g', {}, svg);
       g.style.animationDelay = (j * 0.12) + 's';
-      var halo = el('circle', { cx: p.x, cy: p.y, r: p.r * 4.2, fill: 'url(#' + id + ')', class: 'halo' }, g);
-      halo.style.animationDelay = (r() * 4).toFixed(2) + 's';                               // scintillement decale
+      var halo = el('circle', { cx: p.x, cy: p.y, r: p.r * 3, fill: 'url(#' + id + 'h' + p.c.slice(1) + ')', class: 'halo' }, g);
+      halo.style.animationDelay = (p.ph).toFixed(2) + 's';                                    // scintillement decale
       el('circle', { cx: p.x, cy: p.y, r: p.r, fill: p.c, class: 'coeur' }, g);
-      if (j === plus) {                                                                      // eclat a 4 branches
-        var d = p.r * 4.2;
-        el('path', { d: 'M' + (p.x - d) + ' ' + p.y + 'L' + (p.x + d) + ' ' + p.y + 'M' + p.x + ' ' + (p.y - d) + 'L' + p.x + ' ' + (p.y + d),
-                     stroke: '#fff', 'stroke-width': 0.8, 'stroke-linecap': 'round', opacity: 0.8, class: 'eclat' }, g);
-      }
+      el('circle', { cx: p.x, cy: p.y, r: p.r * 0.45, fill: '#fff' }, g);                      // coeur blanc, plus chaud sur les bords
     });
     return svg;
   }
@@ -273,5 +297,5 @@ var Constellations = (function () {
     requestAnimationFrame(image);
   }
 
-  return { init: init, message: message, lurk: lurk, here: here, dessin: dessin };
+  return { init: init, message: message, lurk: lurk, here: here, dessin: dessin, forme: forme, LARG: LARG, HAUT: HAUT };
 })();

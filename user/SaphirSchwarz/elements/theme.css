@@ -128,8 +128,9 @@ html, body {
 }
 .constellation g { opacity: 0; animation: const-pop 0.7s ease-out forwards; }
 .constellation .halo { animation: const-scint 4.2s ease-in-out infinite; }
+.constellation line.glow { stroke: rgba(150, 170, 255, 0.14); stroke-width: 3.2; }          /* lueur douce sous chaque trait */
+.constellation .voile { opacity: 0.9; }                                                      /* nebuleuse derriere la constellation */
 .constellation .coeur { filter: drop-shadow(0 0 2px rgba(207, 224, 255, 0.9)); }
-.constellation .eclat { animation: const-scint 3.4s ease-in-out infinite; }
 .constellation-nom {
   position: relative; margin-top: 6px; padding-bottom: 7px; text-align: center; font-size: 15px; letter-spacing: 0.1em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -143,8 +144,9 @@ html, body {
 .constellation.pulse svg { animation: const-pulse 1s ease-out; }
 /* lurk : plus petite (echelle geree par le script), moins brillante */
 .constellation.lurk .coeur { filter: none; }
-.constellation.lurk .halo, .constellation.lurk .eclat { display: none; }
-.constellation.lurk line { stroke: rgba(230, 220, 170, 0.35); }
+.constellation.lurk .halo { display: none; }
+.constellation.lurk line { opacity: 0.6; }
+.constellation.lurk .voile, .constellation.lurk line.glow { display: none; }
 .constellation.lurk .constellation-nom { text-shadow: none; color: var(--gold); font-size: 26px; letter-spacing: 0.03em; margin-top: 2px; }
 .constellation.lurk .constellation-nom::after { display: none; }
 .constellation.part { opacity: 0 !important; transition: opacity 2s ease; }

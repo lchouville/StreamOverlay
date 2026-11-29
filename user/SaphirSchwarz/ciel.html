@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le ciel de SaphirSchwarz</title>
+<link rel="stylesheet" href="elements/theme.css">
+<style>
+  /* Carte du ciel : une constellation par viewer inscrit via !ciel (liste dans data/ciel.json).
+     On est a l'interieur d'une sphere de taille fixe (celle d'un ciel d'1 milliard de constellations), constellations sur sa paroi,
+     rangees en spirale a partir du pole nord, dans l'ordre d'arrivee :
+     glisser = tourner, molette = se rapprocher / s'eloigner de la paroi (vers le curseur), double-clic = vue d'accueil.
+     Tests (viewers factices) : ?n=10 | 100 | 1000 | 10000 | 100000 | 1000000 */
+  html, body { background: #05081a; color: var(--text-cream); }
+  #ciel { position: fixed; inset: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas.drag { cursor: grabbing; }
+  #entete { position: absolute; z-index: 2; top: 0; left: 0; right: 0; padding: 14px 16px 0; text-align: center; pointer-events: none; }
+  h1 { margin: 0; font-family: 'Cinzel', serif; font-size: 24px; letter-spacing: .14em; color: var(--gold-bright); text-shadow: 0 0 12px rgba(106, 63, 224, .9), 0 0 2px #000; }
+  #sous { margin: 4px 0 8px; color: var(--gold); font-size: 13px; text-shadow: 0 0 4px #000; }
+  #chercher { pointer-events: auto; display: inline-flex; gap: 6px; }
+  #chercher input { width: 260px; max-width: 60vw; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--gold-dim); background: rgba(5, 8, 26, .75); color: var(--text-cream); font: 14px 'Poppins', sans-serif; }
+  #chercher button { padding: 5px 12px; border-radius: 6px; border: 1px solid var(--gold-dim); background: var(--navy-light); color: var(--gold-bright); cursor: pointer; font: 14px 'Poppins', sans-serif; }
+</style>
+</head>
+<body>
+  <div id="ciel" class="bg-night">
+    <canvas id="c"></canvas>
+    <div id="entete">
+      <h1>LE CIEL DE SAPHIRSCHWARZ</h1>
+      <p id="sous"></p>
+      <form id="chercher" autocomplete="off"><input id="q" type="search" placeholder="Chercher un pseudo…" aria-label="Chercher une constellation"><button type="submit">Aller</button></form>
+    </div>
+  </div>
+
+<script src="elements/constellations.js"></script>
+<script>
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const params = new URLSearchParams(location.search);
+  const { LARG, HAUT } = Constellations;
+  const PI2 = Math.PI * 2;
+  // Les constellations sont sur la paroi d'une sphere de rayon 1. La camera est un point DANS la sphere
+  // (camX/Y/Z) qui regarde dans la direction bf (base orthonormee br, bu, bf), perspective classique de champ moyen : quand on s'approche de la paroi, tout ce qui est en vue grossit pareil.
+  // Zoom = on avance la camera vers la paroi ; la sphere elle-meme ne change jamais de taille.
+  let N = 0, logins = null, noms = null, seeds = null, dirs = null, ang = null, esp = 1;   // logins === null : viewers factices ("v"+i)
+  let bf = [0, 0, 1], br = [1, 0, 0], bu = [0, 1, 0], camX = 0, camY = 0, camZ = 0, F = 500, cMax = 0.999;
+  let ordre, debut, ccx, ccy, ccz, crho, nCell = 0;                                         // index spatial (cases de meme aire)
+  let dejaVu = false, horloge = 0, scintille = false, sale = true, rapide = false, finRapide = 0, trouve = -1, anim = null;
+  const formes = new Map();
+  // ---- hasard stable : tout derive de l'index (ou du pseudo) --------------------------------
+  const mix = a => { a = Math.imul(a ^ a >>> 16, 2246822507); a = Math.imul(a ^ a >>> 13, 3266489909); return (a ^ a >>> 16) >>> 0; };
+  const alea = (s, k) => mix((s + Math.imul(k, 0x9E3779B9)) | 0) / 4294967296;
+  const hashTexte = t => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  // Arriere-plan, a l'infini (rien ne grossit quand on s'approche de la paroi : ca donne de la profondeur) :
+  //  - etoiles solitaires, petites et ternes ; - voie lactee : bande d'etoiles serrees le long d'un grand cercle ;
+  //  - nebuleuses : grands voiles colores, surtout le long de la bande.
+  const SOLO = 1800, BANDE = 5000, FOND = SOLO + BANDE, fond = new Float32Array(FOND * 5);   // x, y, z, taille, opacite
+  const nrm = v => { const n = Math.hypot(v[0], v[1], v[2]); return [v[0] / n, v[1] / n, v[2] / n]; };
+  const NB = nrm([0.35, 0.8, 0.45]), E1 = nrm([NB[1], -NB[0], 0]), E2 = [NB[1] * E1[2] - NB[2] * E1[1], NB[2] * E1[0] - NB[0] * E1[2], NB[0] * E1[1] - NB[1] * E1[0]];
+  const gauss = h => { let t = 0; for (let k = 0; k < 4; k++) t += mix(h + 17 * k) / 4294967296; return (t - 2) * 1.73; };   // ~ normale (ecart-type 1)
+  for (let i = 0; i < FOND; i++) {
+    const h = i * 11 + 99991, u = k => mix(h + k) / 4294967296; let x, y, z, taille, op;
+    if (i < SOLO) {
+      z = 2 * u(0) - 1; const ph = PI2 * u(1), r = Math.sqrt(1 - z * z); x = r * Math.cos(ph); y = z; z = r * Math.sin(ph);
+      taille = 0.5 + 0.8 * u(2); op = 0.18 + 0.4 * u(3);
+    } else {                                                                 // bande : plus dense au centre, etoiles plus fines
+      const t = PI2 * u(0), c = gauss(h + 5) * 0.16, d = nrm([Math.cos(t) * E1[0] + Math.sin(t) * E2[0] + NB[0] * c, Math.cos(t) * E1[1] + Math.sin(t) * E2[1] + NB[1] * c, Math.cos(t) * E1[2] + Math.sin(t) * E2[2] + NB[2] * c]);
+      x = d[0]; y = d[1]; z = d[2]; taille = 0.4 + 0.5 * u(2); op = (0.1 + 0.28 * u(3)) * Math.exp(-c * c * 14);
+    }
+    fond.set([x, y, z, taille, op], i * 5);
+  }
+  const VOILES = [];                                                         // [x, y, z, rayon (rad), r, g, b, opacite]
+  for (let i = 0; i < 14; i++) {
+    const h = 5000 + i * 13, u = k => mix(h + k) / 4294967296, t = PI2 * u(0), c = i < 9 ? gauss(h + 3) * 0.12 : (u(1) * 2 - 1) * 0.9;
+    const d = nrm([Math.cos(t) * E1[0] + Math.sin(t) * E2[0] + NB[0] * c, Math.cos(t) * E1[1] + Math.sin(t) * E2[1] + NB[1] * c, Math.cos(t) * E1[2] + Math.sin(t) * E2[2] + NB[2] * c]);
+    const teinte = [[106, 63, 224], [42, 75, 214], [60, 150, 220], [150, 70, 200]][i % 4];
+    VOILES.push([d[0], d[1], d[2], 0.3 + 0.35 * u(2), teinte[0], teinte[1], teinte[2], 0.07 + 0.09 * u(4)]);
+  }
+  // Pastilles de lumiere (une par teinte d'etoile), pre-dessinees : un halo = un drawImage.
+  const HALOS = {};
+  const halo = couleur => HALOS[couleur] || (HALOS[couleur] = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    d.addColorStop(0, couleur); d.addColorStop(0.18, couleur + '99'); d.addColorStop(1, couleur + '00'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); return c;
+  })());
+  const borne = (v, a, b) => Math.min(Math.max(v, a), b);
+  const loginDe = i => logins ? logins[i] : 'v' + i;
+  const nomDe = i => noms ? noms[i] : 'Viewer ' + (i + 1);
+  const formeDe = i => {
+    let f = formes.get(i);
+    if (!f) { if (formes.size > 8000) formes.clear(); f = Constellations.forme(loginDe(i)); formes.set(i, f); }
+    return f;
+  };
+
+  // La sphere a TOUJOURS la taille d'un ciel de 1 000 000 000 de constellations (CAPACITE) : l'espacement ESP, donc la taille
+  // des constellations, est fixe, et le viewer numero i occupe toujours le point i d'une spirale de Fibonacci qui part du
+  // pole nord (0,1,0). Un nouveau viewer s'ajoute simplement au bout de la spirale ; personne ne bouge jamais.
+  // Chaque point est decale au hasard de ~0,06 espacement (juste de quoi effacer la regularite).
+  // Aucune superposition : voisins les plus proches >= 0,87 espacement (mesure) - decalages (<= 0,21) = 0,66 espacement,
+  // et la plus grande constellation (pseudo compris) tient dans un carre de 0,4 espacement de cote (diagonale 0,57 < 0,66).
+  const CAPACITE = 1e9, ESP = Math.sqrt(4 * Math.PI / CAPACITE);
+  function charger(n, l, m) {
+    N = n; logins = l; noms = m; seeds = l ? l.map(hashTexte) : null; formes.clear();
+    esp = ESP;
+    dirs = new Float64Array(N * 3); ang = new Float64Array(N);                // double : pres du pole, des points sont a ~1e-4 rad
+    const or = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const s = seeds ? seeds[i] : mix(i + 1), t = (2 * i + 1) / CAPACITE, rr = Math.sqrt(t * (2 - t)), ph = i * or;   // t = 1 - y ; rr = sqrt(1 - y^2) sans perte de precision
+      const x = rr * Math.cos(ph) + (alea(s, 1) - .5) * 0.12 * ESP, y = 1 - t + (alea(s, 2) - .5) * 0.12 * ESP, w = rr * Math.sin(ph) + (alea(s, 4) - .5) * 0.12 * ESP;
+      const k = 1 / Math.hypot(x, y, w);
+      dirs[3 * i] = x * k; dirs[3 * i + 1] = y * k; dirs[3 * i + 2] = w * k;
+      ang[i] = ESP * 0.4 * (0.6 + 0.4 * alea(s, 3));                          // taille de la constellation sur la paroi (rayon 1)
+    }
+    indexer(); ajuster(); if (!dejaVu) { accueil(); dejaVu = true; } trouve = -1; vue();   // la vue ne bouge plus quand la liste se met a jour
+  }
+
+  // Index spatial : les points sont tous dans une petite calotte autour du pole, on les range donc dans une grille carree
+  // (x, z) de cases d'environ 40 points, pour ne regarder, a chaque image, que les cases visibles.
+  function indexer() {
+    let x0 = 0, x1 = 0, z0 = 0, z1 = 0;
+    for (let i = 0; i < N; i++) { const x = dirs[3 * i], z = dirs[3 * i + 2]; if (i === 0 || x < x0) x0 = x; if (i === 0 || x > x1) x1 = x; if (i === 0 || z < z0) z0 = z; if (i === 0 || z > z1) z1 = z; }
+    const nx = Math.max(1, Math.ceil(Math.sqrt(borne(Math.round(N / 40), 1, 20000)))), cs = Math.max(x1 - x0, z1 - z0, 1e-9) / nx * 1.000001, nz = Math.max(1, Math.ceil((z1 - z0) / cs));
+    nCell = nx * nz;
+    const cell = new Uint32Array(N); debut = new Uint32Array(nCell + 1);
+    for (let i = 0; i < N; i++) {
+      const c = Math.min(nz - 1, Math.floor((dirs[3 * i + 2] - z0) / cs)) * nx + Math.min(nx - 1, Math.floor((dirs[3 * i] - x0) / cs));
+      cell[i] = c; debut[c + 1]++;
+    }
+    for (let c = 0; c < nCell; c++) debut[c + 1] += debut[c];
+    const rempli = debut.slice(0, nCell); ordre = new Uint32Array(N);
+    for (let i = 0; i < N; i++) ordre[rempli[cell[i]]++] = i;
+    ccx = new Float64Array(nCell); ccy = new Float64Array(nCell); ccz = new Float64Array(nCell); crho = new Float64Array(nCell);
+    for (let c = 0; c < nCell; c++) {
+      const x = x0 + (c % nx + .5) * cs, z = z0 + (Math.floor(c / nx) + .5) * cs;
+      ccx[c] = x; ccz[c] = z; ccy[c] = Math.sqrt(Math.max(0, 1 - x * x - z * z)); crho[c] = cs * 0.7072;   // rayon = demi-diagonale de la case
+    }
+  }
+
+  // Vue d'accueil : la camera est tout pres du pole, a la distance qui fait tenir toute la spirale a l'ecran.
+  function accueil(pose) {
+    const R = 2 * Math.sqrt(N / CAPACITE) + ESP, D = borne(R * F / (Math.min(innerWidth, innerHeight) / 2 * 0.85), 1 - cMax, 0.9);
+    if (pose) return [0, 1 - D, 0];
+    camX = 0; camY = 1 - D; camZ = 0; const n = niveau([0, 1, 0]); bf = n.f; br = n.r; bu = n.u;
+  }
+
+  function ajuster() {
+    const r = devicePixelRatio || 1;
+    cv.width = innerWidth * r; cv.height = innerHeight * r;
+    F = innerHeight / 2 / Math.tan(37.5 * Math.PI / 180);                  // focale : champ vertical de 75 degres
+    cMax = 1 - Math.max(1e-5, ESP * 0.4 * 0.6 * F / 600);                 // la plus petite constellation peut remplir ~600 px
+  }
+  function vue() { sale = true; }
+  function actif() { rapide = true; clearTimeout(finRapide); finRapide = setTimeout(() => { rapide = false; vue(); }, 160); vue(); }
+
+  // ---- camera ----------------------------------------------------------------------------
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const unit = a => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
+  // Base "a l'horizontale" pour une direction de regard f (le haut du monde reste en haut).
+  function niveau(f) {
+    const r = Math.abs(f[1]) > 0.9999 ? [1, 0, 0] : unit(cross([0, 1, 0], f));
+    return { f, r, u: cross(f, r) };
+  }
+  // Direction (monde) du ciel sous le point (px,py) de l'ecran, pour la camera actuelle.
+  function rayon(px, py) {
+    const x = (px - innerWidth / 2) / F, y = (innerHeight / 2 - py) / F, w = [0, 1, 2].map(k => x * br[k] + y * bu[k] + bf[k]);
+    return unit(w);
+  }
+  // Point de la paroi sous le point (px,py) de l'ecran.
+  function paroi(px, py) { const w = rayon(px, py), D = versParoi(w); return [camX + w[0] * D, camY + w[1] * D, camZ + w[2] * D]; }
+  // Tourne le monde (la sphere) de l'angle qui amene le point b sur le point a, autour du CENTRE de la sphere (axe b x a).
+  // C'est equivalent a tourner la camera (position + regard) de l'autre cote : la camera ne pivote pas sur elle-meme,
+  // quand elle est pres de la paroi, celle-ci defile devant elle.
+  function tourner(b, a) {
+    const k = cross(b, a), s = Math.hypot(k[0], k[1], k[2]); if (s < 1e-9) return;
+    const th = Math.atan2(s, dot(b, a)), c = Math.cos(th), sn = Math.sin(th), ax = [k[0] / s, k[1] / s, k[2] / s];
+    const rot = v => { const kv = cross(ax, v), d = dot(ax, v) * (1 - c); return [0, 1, 2].map(i => v[i] * c + kv[i] * sn + ax[i] * d); };
+    [camX, camY, camZ] = rot([camX, camY, camZ]); bf = unit(rot(bf)); br = rot(br); const p = dot(br, bf); br = unit([br[0] - bf[0] * p, br[1] - bf[1] * p, br[2] - bf[2] * p]); bu = cross(bf, br);
+  }
+  // Distance de la camera a la paroi dans la direction w (unitaire).
+  function versParoi(w) { const b = camX * w[0] + camY * w[1] + camZ * w[2], c2 = camX * camX + camY * camY + camZ * camZ; return -b + Math.sqrt(Math.max(0, b * b - c2 + 1)); }
+
+  // ---- dessin ----------------------------------------------------------------------------
+  const dots = new Float32Array(2 * 200000);
+  function dessinerUne(i, px, py, bw) {
+    const f = formeDe(i), q = bw / LARG, x0 = px - bw / 2, y0 = py - bw * HAUT / LARG / 2, X = p => x0 + p.x * q, Y = p => y0 + p.y * q;
+    if (bw >= 30) {                                                          // voile de nebuleuse derriere la constellation
+      const cx = px, cy = y0 + bw * HAUT / LARG / 2, rr = bw * 0.62, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      g.addColorStop(0, 'rgba(' + f.teinte + ',0.3)'); g.addColorStop(1, 'rgba(' + f.teinte + ',0)'); ctx.fillStyle = g; ctx.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr);
+    }
+    if (bw >= 12) {                                                          // traits : lueur large + trait fin, plus faibles pres des etoiles
+      f.liens.forEach((l, j) => {
+        const p = f.pts[l[0]], t = f.pts[l[1]], ax = X(p), ay = Y(p), bx = X(t), by = Y(t);
+        ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(150,170,255,' + Math.min(0.14, bw / 400) + ')'; ctx.lineWidth = Math.min(3.2, bw / 40);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        if (bw >= 40) { const g = ctx.createLinearGradient(ax, ay, bx, by); g.addColorStop(0, 'rgba(255,255,255,0.1)'); g.addColorStop(0.5, 'rgba(243,230,179,' + 0.75 * f.forces[j] + ')'); g.addColorStop(1, 'rgba(255,255,255,0.1)'); ctx.strokeStyle = g; }
+        else ctx.strokeStyle = 'rgba(230,220,170,' + Math.min(0.55, bw / 120) * f.forces[j] + ')';
+        ctx.lineWidth = Math.min(1.2, bw / 90); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      });
+    }
+    f.pts.forEach(p => {                                                     // etoiles : petit halo teinte, coeur colore + coeur blanc
+      const rr = Math.max(0.7, p.r * q), sx = X(p), sy = Y(p);
+      if (bw >= 20) { const hr = rr * 5; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(horloge * 1.3 + p.ph * 2); ctx.drawImage(halo(p.c), sx - hr, sy - hr, 2 * hr, 2 * hr); ctx.globalAlpha = 1; }
+      ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(sx, sy, rr, 0, PI2); ctx.fill();
+      if (rr > 1.6) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, rr * 0.45, 0, PI2); ctx.fill(); }
+    });
+    if (bw >= 90) nomSous(i, px, y0 + bw * HAUT / LARG, bw);
+  }
+  function nomSous(i, px, bas, bw) {
+    const t = Math.min(26, Math.max(12, bw * 0.11));
+    ctx.fillStyle = '#f3e6b3'; ctx.font = t + "px 'Cinzel', serif"; ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(106,63,224,.95)'; ctx.shadowBlur = 6; ctx.fillText(nomDe(i), px, bas + t * 1.4); ctx.shadowBlur = 0;
+  }
+
+  function dessiner() {
+    const r = devicePixelRatio || 1, w = innerWidth, h = innerHeight, ox = w / 2, oy = h / 2;
+    ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, w, h);
+    for (const v of VOILES) {                                                // nebuleuses (voiles colores)
+      const zc = v[0] * bf[0] + v[1] * bf[1] + v[2] * bf[2]; if (zc < 0.05) continue;
+      const sx = ox + F * (v[0] * br[0] + v[1] * br[1] + v[2] * br[2]) / zc, sy = oy - F * (v[0] * bu[0] + v[1] * bu[1] + v[2] * bu[2]) / zc, rr = F * Math.tan(v[3]) / zc;
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr); g.addColorStop(0, 'rgba(' + v[4] + ',' + v[5] + ',' + v[6] + ',' + v[7] + ')'); g.addColorStop(1, 'rgba(' + v[4] + ',' + v[5] + ',' + v[6] + ',0)');
+      ctx.fillStyle = g; ctx.fillRect(sx - rr, sy - rr, 2 * rr, 2 * rr);
+    }
+    for (let i = 0; i < FOND; i++) {                                         // etoiles de fond
+      const x = fond[5 * i], y = fond[5 * i + 1], z = fond[5 * i + 2], zc = x * bf[0] + y * bf[1] + z * bf[2]; if (zc < 0.05) continue;
+      const sx = ox + F * (x * br[0] + y * br[1] + z * br[2]) / zc, sy = oy - F * (x * bu[0] + y * bu[1] + z * bu[2]) / zc;
+      if (sx < 0 || sy < 0 || sx > w || sy > h) continue;
+      ctx.globalAlpha = fond[5 * i + 4]; ctx.fillStyle = i % 5 ? '#dfe8ff' : '#f3e6b3'; ctx.fillRect(sx, sy, fond[5 * i + 3], fond[5 * i + 3]);
+    }
+    ctx.globalAlpha = 1;
+    const [fx, fy, fz] = bf, [rx, ry, rz] = br, [ux, uy, uz] = bu, limite = Math.atan(Math.hypot(w / 2, h / 2) / F);   // demi-champ (diagonale)
+    const maxPts = rapide ? 30000 : 150000, maxDetail = rapide ? 800 : 4000;
+    // 1. cases visibles
+    const vis = []; let nvis = 0;
+    for (let c = 0; c < nCell; c++) {
+      const cnt = debut[c + 1] - debut[c]; if (!cnt) continue;
+      const vx = ccx[c] - camX, vy = ccy[c] - camY, vz = ccz[c] - camZ, d = Math.hypot(vx, vy, vz);
+      if (d > crho[c] * 1.2) {                                              // case hors du champ : on l'ignore
+        const ra = Math.asin(Math.min(1, crho[c] / d)), th = Math.acos(borne((vx * fx + vy * fy + vz * fz) / d, -1, 1));
+        if (th - ra > limite) continue;
+      }
+      vis.push(c); nvis += cnt;
+    }
+    // 2. points : gros = constellation, petit = point (au plus ~1 par pixel, donc on en saute quand ils sont trop nombreux)
+    const saut = Math.max(1, Math.ceil(nvis / maxPts)); let nd = 0, ndet = 0; scintille = false;
+    for (const c of vis) for (let j = debut[c]; j < debut[c + 1]; j++) {
+      const i = ordre[j], dx = dirs[3 * i], dy = dirs[3 * i + 1], dz = dirs[3 * i + 2];
+      const vx = dx - camX, vy = dy - camY, vz = dz - camZ, d = Math.sqrt(vx * vx + vy * vy + vz * vz); if (d < 1e-7) continue;
+      const zc = vx * fx + vy * fy + vz * fz; if (zc < 1e-6) continue;       // derriere la camera
+      const sx = ox + F * (vx * rx + vy * ry + vz * rz) / zc, sy = oy - F * (vx * ux + vy * uy + vz * uz) / zc;
+      const bw = F * ang[i] / zc * Math.max(0.3, (vx * dx + vy * dy + vz * dz) / d);   // taille a l'ecran : plus pres = plus grande
+      if (bw > 4000) continue;
+      if (sx + bw < 0 || sy + bw < 0 || sx - bw > w || sy - bw > h) continue;
+      if (bw >= 6 && ndet < maxDetail) { ndet++; if (bw >= 20) scintille = true; dessinerUne(i, sx, sy, bw); }
+      else if (j % saut === 0 && nd < dots.length - 2) { dots[nd++] = sx; dots[nd++] = sy; }
+    }
+    ctx.fillStyle = '#e6eeff'; ctx.beginPath();
+    for (let j = 0; j < nd; j += 2) ctx.rect(dots[j] - 0.7, dots[j + 1] - 0.7, 1.4, 1.4);
+    ctx.fill();
+    // 3. constellation trouvee : cercle dore + pseudo
+    if (trouve >= 0) {
+      const dx = dirs[3 * trouve], dy = dirs[3 * trouve + 1], dz = dirs[3 * trouve + 2], vx = dx - camX, vy = dy - camY, vz = dz - camZ, d = Math.hypot(vx, vy, vz);
+      const zc = vx * fx + vy * fy + vz * fz;
+      if (d > 1e-7 && zc > 1e-6) {
+        const sx = ox + F * (vx * rx + vy * ry + vz * rz) / zc, sy = oy - F * (vx * ux + vy * uy + vz * uz) / zc, bw = F * ang[trouve] / zc;
+        ctx.beginPath(); ctx.arc(sx, sy, Math.max(14, bw * 0.75), 0, PI2); ctx.strokeStyle = '#f3e6b3'; ctx.lineWidth = 2; ctx.stroke();
+        if (bw < 90) nomSous(trouve, sx, sy + Math.max(14, bw * 0.75) - 14, 120);
+      }
+    }
+    const dd = versParoi(bf);
+    document.getElementById('sous').textContent = N.toLocaleString('fr-FR') + ' constellation' + (N > 1 ? 's' : '') + ' · zoom ×' + (1 / Math.max(dd, 1e-6)).toFixed(1) + ' · glisser = tourner, molette = se rapprocher de la paroi' + (N === 0 ? ' · tape !ciel dans le chat pour y placer la tienne' : '');
+  }
+  let derniere = 0;
+  (function boucle(t) {
+    if (anim) {
+      const k = Math.min(1, (t - anim.t0) / 700), e = k * k * (3 - 2 * k), a = anim;
+      camX = a.c0[0] + (a.c1[0] - a.c0[0]) * e; camY = a.c0[1] + (a.c1[1] - a.c0[1]) * e; camZ = a.c0[2] + (a.c1[2] - a.c0[2]) * e;
+      const mixv = (p, q) => [0, 1, 2].map(i => p[i] + (q[i] - p[i]) * e);
+      bf = unit(mixv(a.f0, a.f1)); br = unit(mixv(a.r0, a.r1)); const pr = dot(br, bf); br = unit([br[0] - bf[0] * pr, br[1] - bf[1] * pr, br[2] - bf[2] * pr]); bu = cross(bf, br); rapide = k < 1; if (k >= 1) anim = null; sale = true;
+    }
+    horloge = t / 1000;
+    if (sale || (scintille && !rapide && t - derniere > 66)) { sale = false; derniere = t; dessiner(); }
+    requestAnimationFrame(boucle);
+  })(performance.now());
+
+  // ---- deplacement -----------------------------------------------------------------------
+  function aller(c, f) {                                                    // transition douce vers (camera, regard f, a l'horizontale)
+    const n = niveau(f);
+    anim = { t0: performance.now(), c0: [camX, camY, camZ], c1: c, f0: bf, r0: br, f1: n.f, r1: n.r };
+  }
+  cv.addEventListener('wheel', e => {                                       // avancer / reculer vers le point vise
+    e.preventDefault();
+    const w = rayon(e.clientX, e.clientY), D = versParoi(w), g = Math.exp(-e.deltaY * 0.0018), m = g > 1 ? D * (1 - 1 / g) : -D * (1 / g - 1);
+    let x = camX + w[0] * m, y = camY + w[1] * m, z = camZ + w[2] * m; const n = Math.hypot(x, y, z);
+    if (n > cMax) { x *= cMax / n; y *= cMax / n; z *= cMax / n; }
+    camX = x; camY = y; camZ = z; anim = null; actif();
+  }, { passive: false });
+  let prise = null;
+  cv.addEventListener('pointerdown', e => { prise = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); anim = null; });
+  cv.addEventListener('pointermove', e => {
+    if (!prise) return;
+    // "Attraper" la sphere : le point de la paroi sous le curseur au pas precedent doit se retrouver sous le curseur (rotation exacte).
+    tourner(paroi(e.clientX, e.clientY), paroi(prise.x, prise.y));
+    prise = { x: e.clientX, y: e.clientY }; actif();
+  });
+  cv.addEventListener('pointerup', () => { prise = null; cv.classList.remove('drag'); });
+  cv.addEventListener('dblclick', () => { trouve = -1; aller(accueil(true), [0, 1, 0]); });   // retour a la vue d'accueil
+  addEventListener('resize', () => { ajuster(); vue(); });
+
+  // ---- recherche -------------------------------------------------------------------------
+  function indexDe(texte) {
+    const t = texte.trim().toLowerCase(); if (!t) return -1;
+    if (logins) {
+      let i = logins.indexOf(t); if (i < 0) i = noms.findIndex(n => n.toLowerCase().startsWith(t)); if (i < 0) i = logins.findIndex(l => l.includes(t)); return i;
+    }
+    const m = t.match(/^(?:v|viewer\s*)?(\d+)$/); if (!m) return -1;           // viewers factices : "Viewer 12", "v11" ou "12"
+    const i = t[0] === 'v' && !t.startsWith('viewer') ? +m[1] : +m[1] - 1;
+    return i >= 0 && i < N ? i : -1;
+  }
+  document.getElementById('chercher').addEventListener('submit', e => {
+    e.preventDefault();
+    const i = indexDe(document.getElementById('q').value);
+    if (i < 0) { document.getElementById('sous').textContent = 'Aucune constellation trouvee.'; return; }
+    trouve = i;
+    const p = [dirs[3 * i], dirs[3 * i + 1], dirs[3 * i + 2]], D = borne(ang[i] * F / 260, 1 - cMax, 0.6);   // assez pres pour qu'elle fasse ~260 px
+    aller([p[0] * (1 - D), p[1] * (1 - D), p[2] * (1 - D)], p);
+  });
+
+  // ---- donnees ---------------------------------------------------------------------------
+  const n = parseInt(params.get('n'), 10);
+  if (n) charger(Math.min(n, 2000000), null, null);
+  else {
+    // Liste lue sur la branche de donnees (mise a jour par le workflow ciel.yml) ; data/ciel.json (vide) sert de secours en local.
+    const DEPOT = 'lchouville/StreamOverlay';
+    const lire = () => fetch('https://raw.githubusercontent.com/' + DEPOT + '/ciel-data/ciel.json?t=' + Math.floor(Date.now() / 30000), { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(() => fetch('data/ciel.json', { cache: 'no-cache' }).then(r => r.json()));
+    const actualiser = () => lire().then(d => {
+      const v = (d.viewers || []).filter(x => x && /^\w{1,25}$/.test(x.login || '')), pareil = dejaVu && v.length === N && v.every((x, i) => x.login === logins[i]);
+      if (!pareil) charger(v.length, v.map(x => x.login), v.map(x => String(x.nom || x.login)));
+    }).catch(() => { if (!dejaVu) charger(0, [], []); });
+    actualiser(); setInterval(actualiser, 60000);
+  }
+</script>
+</body>
+</html>
