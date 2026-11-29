@@ -1,62 +1,74 @@
-// Applique une commande de chat (!ciel / !modo) sur les fichiers de donnees de la branche `ciel-data`.
+// Lit l'historique recent du chat Twitch et applique les commandes !ciel / !modo sur les fichiers de la branche `ciel-data`.
 //   node ciel-update.js <dossier-des-donnees>
-// Entrees par variables d'environnement (jamais interpolees dans un shell) : STREAMER, COMMANDE, PAR, CIBLE, ACTION, NOM, ROLE.
-// Les droits sont verifies ICI, c'est la seule verification qui fait foi (celle de l'overlay OBS n'evite que du bruit).
-// Sortie standard : un message de commit si quelque chose a change, rien sinon.
+// Les regles des commandes sont dans user/SaphirSchwarz/elements/ciel-regles.js (partagees avec la carte du ciel).
+// Variable d'environnement : STREAMER (login de la chaine). Facultatif (tests) : CHAT_SOURCE = fichier JSON de lignes IRC brutes.
+// Les messages viennent du service public recent-messages.robotty.de (lecture seule, sans compte ni jeton) ; le pseudo de
+// l'auteur est celui donne par Twitch dans la ligne IRC, il ne peut pas etre usurpe. Sortie standard : un message de commit
+// si des commandes ont ete traitees, rien sinon.
 //
 // ciel.json : { "viewers": [ { "login": "alice", "nom": "Alice" }, ... ] }   (ordre d'arrivee = ordre dans la spirale)
 // modo.json : { "droits": { "ciel": ["modo"], "modo": [] }, "roles": { "bob": "modo", "carl": "vip-ciel" } }
 //   roles  : pseudo -> role. Un role ne donne des droits que s'il figure dans `droits`.
 //   droits : commande -> roles autorises a l'utiliser avec une cible. Le streamer peut toujours tout faire.
+// etat.json : { "dernier": <ts> }  heure (ms) de la derniere commande traitee : on ne rejoue jamais deux fois une commande.
+//
+//   !ciel                         la personne s'ajoute a la carte
+//   !ciel <pseudo> add|remove     ajoute / retire quelqu'un (droits.ciel)
+//   !modo <pseudo> add [role]     donne un role (defaut "modo") (droits.modo : streamer seulement par defaut)
+//   !modo <pseudo> remove         retire le role
 const fs = require('fs');
 const path = require('path');
 
-const dossier = process.argv[2];
-const E = process.env;
-const LOGIN = /^[a-z0-9_]{1,25}$/, ROLE = /^[a-z0-9_-]{1,20}$/, MAX_VIEWERS = 2000000;
-const norm = t => String(t || '').trim().replace(/^@/, '').toLowerCase();
-const streamer = norm(E.STREAMER), commande = norm(E.COMMANDE), par = norm(E.PAR), cible = norm(E.CIBLE), action = norm(E.ACTION);
-const role = norm(E.ROLE);
+// Les regles (qui peut faire quoi) sont dans le meme fichier que celui de la carte du ciel, pour que les deux donnent le meme resultat.
+const { commande, appliquer, normaliser, norm } = require('../../user/SaphirSchwarz/elements/ciel-regles.js');
 
-const lire = (f, defaut) => { try { return JSON.parse(fs.readFileSync(path.join(dossier, f), 'utf8')); } catch (e) { return defaut; } };
-const ciel = lire('ciel.json', { viewers: [] }); if (!Array.isArray(ciel.viewers)) ciel.viewers = [];
-const modo = lire('modo.json', {});
-modo.droits = Object.assign({ ciel: ['modo'], modo: [] }, modo.droits || {});
-modo.roles = (modo.roles && typeof modo.roles === 'object') ? modo.roles : {};
-const avant = JSON.stringify([ciel, modo]);
+// ---- lecture du chat -------------------------------------------------------------------
+function lireTags(brut) {
+  const tags = {};
+  (brut || '').split(';').forEach(t => { const i = t.indexOf('='); tags[t.slice(0, i)] = t.slice(i + 1).replace(/\\s/g, ' ').replace(/\\:/g, ';').replace(/\\\\/g, '\\'); });
+  return tags;
+}
+function messages(lignes) {
+  const out = [];
+  lignes.forEach(l => {
+    const m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\S+ :(.*)$/.exec(l); if (!m) return;
+    const tags = lireTags(m[1]);
+    out.push({ login: m[2].toLowerCase(), nom: tags['display-name'] || m[2], texte: m[3].trim(), ts: parseInt(tags['tmi-sent-ts'], 10) || 0 });
+  });
+  return out.sort((a, b) => a.ts - b.ts);
+}
+// ---- programme -------------------------------------------------------------------------
+async function main() {
+  const dossier = process.argv[2], streamer = norm(process.env.STREAMER);
+  const lire = (f, defaut) => { try { return JSON.parse(fs.readFileSync(path.join(dossier, f), 'utf8')); } catch (e) { return defaut; } };
+  const etat = Object.assign(normaliser(lire('ciel.json', {}), lire('modo.json', {})), { dernier: Number(lire('etat.json', {}).dernier) || 0 });
+  const { ciel, modo } = etat;
 
-function refus(raison) { console.error('Refuse : ' + raison); process.exit(0); }
-if (!LOGIN.test(par)) refus('auteur invalide');
-if (cible && !LOGIN.test(cible)) refus('cible invalide');
-if (cible && action !== 'add' && action !== 'remove') refus('action invalide (add/remove)');
-const peut = cmd => par === streamer || (modo.droits[cmd] || []).includes(modo.roles[par]);
+  let lignes;
+  if (process.env.CHAT_SOURCE) lignes = JSON.parse(fs.readFileSync(process.env.CHAT_SOURCE, 'utf8'));
+  else {
+    const r = await fetch('https://recent-messages.robotty.de/api/v2/recent-messages/' + encodeURIComponent(streamer) + '?hide_moderation_messages=true&limit=800');
+    if (!r.ok) { console.error('Historique indisponible (' + r.status + ')'); process.exit(0); }
+    lignes = ((await r.json()).messages) || [];
+  }
 
-let message = '';
-if (commande === 'ciel') {
-  const login = cible || par;                                               // sans cible : la personne s'ajoute elle-meme
-  if (cible && !peut('ciel')) refus(par + ' n\'a pas le droit de gerer le ciel');
-  const i = ciel.viewers.findIndex(v => v.login === login);
-  if (!cible || action === 'add') {
-    if (i < 0) {
-      if (ciel.viewers.length >= MAX_VIEWERS) refus('ciel plein');
-      const nom = String(E.NOM || '').replace(/[^\w]/g, '').slice(0, 25);
-      ciel.viewers.push({ login, nom: nom.toLowerCase() === login ? nom : login });   // le pseudo affiche ne peut differer du login que par la casse
-      message = 'ciel: ajoute ' + login;
-    }
-  } else if (i >= 0) { ciel.viewers.splice(i, 1); message = 'ciel: retire ' + login; }
-} else if (commande === 'modo') {
-  if (!peut('modo')) refus(par + ' n\'a pas le droit de gerer les roles');
-  if (!cible || cible === streamer) refus('cible inutile');
-  if (action === 'add') {
-    const r = role || 'modo';
-    if (!ROLE.test(r)) refus('role invalide');
-    if (modo.roles[cible] !== r) { modo.roles[cible] = r; message = 'modo: ' + cible + ' = ' + r; }
-  } else if (cible in modo.roles) { delete modo.roles[cible]; message = 'modo: retire ' + cible; }
-} else refus('commande inconnue');
+  const faits = []; let dernier = etat.dernier;
+  messages(lignes).filter(m => m.ts > etat.dernier).forEach(m => {
+    const c = commande(m); if (!c) return;
+    dernier = Math.max(dernier, m.ts);
+    const r = appliquer(etat, streamer, c);
+    if (r) faits.push(c.commande + ' ' + r);
+    else console.error('Ignore : ' + c.par + ' ' + c.commande + ' ' + (c.cible || '') + ' ' + c.action);
+  });
+  if (dernier === etat.dernier) process.exit(0);                              // aucune nouvelle commande
 
-if (JSON.stringify([ciel, modo]) === avant) process.exit(0);                 // rien n'a change
-fs.mkdirSync(dossier, { recursive: true });
-// Un viewer par ligne : diffs lisibles, et pas de ligne de plusieurs Mo.
-fs.writeFileSync(path.join(dossier, 'ciel.json'), '{"viewers":[\n' + ciel.viewers.map(v => JSON.stringify(v)).join(',\n') + '\n]}\n');
-fs.writeFileSync(path.join(dossier, 'modo.json'), JSON.stringify({ droits: modo.droits, roles: modo.roles }, null, 1) + '\n');
-console.log(message || 'mise a jour');
+  fs.mkdirSync(dossier, { recursive: true });
+  // Un viewer par ligne : diffs lisibles, et pas de ligne de plusieurs Mo.
+  fs.writeFileSync(path.join(dossier, 'ciel.json'), '{"viewers":[\n' + ciel.viewers.map(v => JSON.stringify(v)).join(',\n') + '\n]}\n');
+  fs.writeFileSync(path.join(dossier, 'modo.json'), JSON.stringify({ droits: modo.droits, roles: modo.roles }, null, 1) + '\n');
+  fs.writeFileSync(path.join(dossier, 'etat.json'), JSON.stringify({ dernier }) + '\n');
+  console.log(faits.length ? faits.slice(0, 5).join(', ') + (faits.length > 5 ? ' (+' + (faits.length - 5) + ')' : '') : 'commandes sans effet');
+}
+
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
+module.exports = { messages };
