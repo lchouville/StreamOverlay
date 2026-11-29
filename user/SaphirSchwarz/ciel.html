@@ -45,7 +45,7 @@
   // Les constellations sont sur la paroi d'une sphere de rayon 1. La camera est un point DANS la sphere
   // (camX/Y/Z) qui regarde dans la direction bf (base orthonormee br, bu, bf), perspective classique de champ moyen : quand on s'approche de la paroi, tout ce qui est en vue grossit pareil.
   // Zoom = on avance la camera vers la paroi ; la sphere elle-meme ne change jamais de taille.
-  let N = 0, logins = null, noms = null, seeds = null, dirs = null, ang = null, esp = 1;   // logins === null : viewers factices ("v"+i)
+  let N = 0, logins = null, noms = null, couleurs = null, seeds = null, dirs = null, ang = null, esp = 1;   // logins === null : viewers factices ("v"+i)
   let bf = [0, 0, 1], br = [1, 0, 0], bu = [0, 1, 0], camX = 0, camY = 0, camZ = 0, F = 500, cMax = 0.999;
   let ordre, debut, ccx, ccy, ccz, crho, nCell = 0;                                         // index spatial (cases de meme aire)
   let dejaVu = false, horloge = 0, scintille = false, sale = true, rapide = false, finRapide = 0, trouve = -1, anim = null;
@@ -81,7 +81,7 @@
   }
   // Pastilles de lumiere (une par teinte d'etoile), pre-dessinees : un halo = un drawImage.
   const HALOS = {};
-  const halo = couleur => HALOS[couleur] || (HALOS[couleur] = (() => {
+  const halo = couleur => HALOS[couleur] || (Object.keys(HALOS).length > 400 && Object.keys(HALOS).forEach(k => delete HALOS[k]), 0) || (HALOS[couleur] = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     d.addColorStop(0, couleur); d.addColorStop(0.18, couleur + '99'); d.addColorStop(1, couleur + '00'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); return c;
   })());
@@ -90,7 +90,7 @@
   const nomDe = i => noms ? noms[i] : 'Viewer ' + (i + 1);
   const formeDe = i => {
     let f = formes.get(i);
-    if (!f) { if (formes.size > 8000) formes.clear(); f = Constellations.forme(loginDe(i)); formes.set(i, f); }
+    if (!f) { if (formes.size > 8000) formes.clear(); f = Constellations.forme(loginDe(i), couleurs && couleurs[i]); formes.set(i, f); }
     return f;
   };
 
@@ -101,8 +101,8 @@
   // Aucune superposition : voisins les plus proches >= 0,87 espacement (mesure) - decalages (<= 0,21) = 0,66 espacement,
   // et la plus grande constellation (pseudo compris) tient dans un carre de 0,4 espacement de cote (diagonale 0,57 < 0,66).
   const CAPACITE = 1e9, ESP = Math.sqrt(4 * Math.PI / CAPACITE);
-  function charger(n, l, m) {
-    N = n; logins = l; noms = m; seeds = l ? l.map(hashTexte) : null; formes.clear();
+  function charger(n, l, m, c) {
+    N = n; logins = l; noms = m; couleurs = c || null; seeds = l ? l.map(hashTexte) : null; formes.clear();
     esp = ESP;
     dirs = new Float64Array(N * 3); ang = new Float64Array(N);                // double : pres du pole, des points sont a ~1e-4 rad
     const or = Math.PI * (3 - Math.sqrt(5));
@@ -204,7 +204,7 @@
     }
     f.pts.forEach(p => {                                                     // etoiles : petit halo teinte, coeur colore + coeur blanc
       const rr = Math.max(0.7, p.r * q), sx = X(p), sy = Y(p);
-      if (bw >= 20) { const hr = rr * 5; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(horloge * 1.3 + p.ph * 2); ctx.drawImage(halo(p.c), sx - hr, sy - hr, 2 * hr, 2 * hr); ctx.globalAlpha = 1; }
+      if (bw >= 20) { const hr = rr * 5; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(horloge * 1.3 + p.ph * 2); ctx.drawImage(halo(f.couleur || p.c), sx - hr, sy - hr, 2 * hr, 2 * hr); ctx.globalAlpha = 1; }
       ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(sx, sy, rr, 0, PI2); ctx.fill();
       if (rr > 1.6) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, rr * 0.45, 0, PI2); ctx.fill(); }
     });
@@ -212,7 +212,7 @@
   }
   function nomSous(i, px, bas, bw) {
     const t = Math.min(26, Math.max(12, bw * 0.11));
-    ctx.fillStyle = '#f3e6b3'; ctx.font = t + "px 'Cinzel', serif"; ctx.textAlign = 'center';
+    ctx.fillStyle = formeDe(i).couleur || '#f3e6b3'; ctx.font = t + "px 'Cinzel', serif"; ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(106,63,224,.95)'; ctx.shadowBlur = 6; ctx.fillText(nomDe(i), px, bas + t * 1.4); ctx.shadowBlur = 0;
   }
 
@@ -340,10 +340,11 @@
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
     let etat = null, dernier = 0, pret = false, aRedessiner = false;
     const file = [], vus = new Set();
-    const afficher = () => { const v = etat.ciel.viewers; charger(v.length, v.map(x => x.login), v.map(x => x.nom)); };
+    const afficher = () => { const v = etat.ciel.viewers; charger(v.length, v.map(x => x.login), v.map(x => x.nom), v.map(x => x.couleur)); };
     function traiter(msg) {
       if (msg.ts <= dernier) return;                                        // deja pris en compte dans l'etat enregistre
       const cle = msg.ts + '|' + msg.login + '|' + msg.texte; if (vus.has(cle)) return; vus.add(cle); if (vus.size > 5000) vus.clear();
+      msg.couleur = msg.tags && msg.tags.color;                           // couleur du pseudo, donnee par Twitch avec le message
       const c = CielRegles.commande(msg);
       if (c && CielRegles.appliquer(etat, CHAINE, c)) { if (pret) afficher(); else aRedessiner = true; }
     }

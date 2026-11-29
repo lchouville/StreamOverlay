@@ -36,9 +36,21 @@ var Constellations = (function () {
   }
 
   // Forme d'une constellation (points, liens, etoile principale) : partagee avec la carte du ciel (ciel.html).
+  // Couleur de pseudo Twitch (#rrggbb) eclaircie pour rester lisible sur le fond sombre ; '' si absente ou invalide.
+  function clair(hex) {
+    var m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '';
+    var r = parseInt(m[1].slice(0, 2), 16) / 255, g = parseInt(m[1].slice(2, 4), 16) / 255, b = parseInt(m[1].slice(4), 16) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, h = 0, s = 0;
+    if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+    l = Math.max(l, 0.62);
+    var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), o = l - c / 2;
+    var v = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return '#' + v.map(function (u) { return ('0' + Math.round((u + o) * 255).toString(16)).slice(-2); }).join('');
+  }
   var PALETTE = ['#fff4dc', '#dfe9ff', '#9fc0ff', '#ffd98a', '#cdb6ff'];       // blanc chaud, blanc bleute, bleu, dore, violet pale
   var NEBULEUSES = ['106,63,224', '42,75,214', '60,150,220', '150,70,200'];     // teinte du voile derriere chaque constellation (rgb)
-  function forme(login) {
+  // couleur : couleur du pseudo (facultative) ; si presente, le voile, les halos et (cote appelant) le pseudo la prennent.
+  function forme(login, couleur) {
     var r = alea(graine(login)), n = 5 + Math.floor(r() * 4), pts = [], i;
     for (i = 0; i < n; i++) pts.push({
       x: 10 + (LARG - 20) * i / (n - 1) + (r() - .5) * 14,
@@ -57,11 +69,12 @@ var Constellations = (function () {
       p.ph = t() * 4;                                                                          // phase du scintillement
     });
     var forces = liens.map(function () { return 0.55 + t() * 0.45; });                         // eclat de chaque trait
-    return { r: r, pts: pts, liens: liens, plus: plus, forces: forces, teinte: NEBULEUSES[Math.floor(t() * NEBULEUSES.length)] };
+    var neb = NEBULEUSES[Math.floor(t() * NEBULEUSES.length)], col = clair(couleur);
+    return { r: r, pts: pts, liens: liens, plus: plus, forces: forces, couleur: col, teinte: col ? parseInt(col.slice(1, 3), 16) + ',' + parseInt(col.slice(3, 5), 16) + ',' + parseInt(col.slice(5), 16) : neb };
   }
 
-  function dessin(login) {
-    var f = forme(login), r = f.r, pts = f.pts, liens = f.liens, plus = f.plus;
+  function dessin(login, couleur) {
+    var f = forme(login, couleur), r = f.r, pts = f.pts, liens = f.liens, plus = f.plus;
 
     var id = 'cg' + (++idDefs);
     var svg = el('svg', { viewBox: '0 0 ' + LARG + ' ' + HAUT, width: LARG, height: HAUT });
@@ -74,7 +87,8 @@ var Constellations = (function () {
     degrade('n', 'rgb(' + f.teinte + ')', 0.34, 0);                                           // voile (nebuleuse) derriere la constellation
     el('ellipse', { cx: LARG / 2, cy: HAUT / 2, rx: LARG * 0.62, ry: HAUT * 0.75, fill: 'url(#' + id + 'n)', class: 'voile' }, svg);
     var vus = {};
-    pts.forEach(function (p) { if (!vus[p.c]) { vus[p.c] = 1; degrade('h' + p.c.slice(1), p.c, 0.4, 0); } });   // halo, une teinte par couleur d'etoile
+    var hc = function (p) { return f.couleur || p.c; };                                          // halo : couleur du pseudo si on l'a
+    pts.forEach(function (p) { if (!vus[hc(p)]) { vus[hc(p)] = 1; degrade('h' + hc(p).slice(1), hc(p), 0.4, 0); } });   // halo, une teinte par couleur d'etoile
 
     liens.forEach(function (l, j) {
       var p = pts[l[0]], q = pts[l[1]], gid = id + 'l' + j;
@@ -90,7 +104,7 @@ var Constellations = (function () {
     pts.forEach(function (p, j) {
       var g = el('g', {}, svg);
       g.style.animationDelay = (j * 0.12) + 's';
-      var halo = el('circle', { cx: p.x, cy: p.y, r: p.r * 3, fill: 'url(#' + id + 'h' + p.c.slice(1) + ')', class: 'halo' }, g);
+      var halo = el('circle', { cx: p.x, cy: p.y, r: p.r * 3, fill: 'url(#' + id + 'h' + hc(p).slice(1) + ')', class: 'halo' }, g);
       halo.style.animationDelay = (p.ph).toFixed(2) + 's';                                    // scintillement decale
       el('circle', { cx: p.x, cy: p.y, r: p.r, fill: p.c, class: 'coeur' }, g);
       el('circle', { cx: p.x, cy: p.y, r: p.r * 0.45, fill: '#fff' }, g);                      // coeur blanc, plus chaud sur les bords
@@ -140,11 +154,12 @@ var Constellations = (function () {
     clearTimeout(v.minuteur);
     if (!v.lurk) v.minuteur = setTimeout(function () { retirer(v); }, CONFIG.duree);
   }
-  function creer(login, nom, lurk) {
+  function creer(login, nom, lurk, couleur) {
     var e = document.createElement('div');
     e.className = 'constellation' + (lurk ? ' lurk' : '');
-    e.appendChild(dessin(login));
+    e.appendChild(dessin(login, couleur));
     var lab = document.createElement('div'); lab.className = 'constellation-nom label-font'; lab.textContent = nom;
+    if (clair(couleur)) lab.style.color = clair(couleur);                       // pseudo a la couleur Twitch
     e.appendChild(lab);
     var v = vivants[login] = { login: login, nom: nom, el: e, lurk: lurk, x: 0, y: 0, s: 1, vx: 0, vy: 0, cible: null, cibleS: 1, dernier: Date.now(), minuteur: 0, parti: false, rang: ++rang };
     cadrer(v, true);
@@ -153,18 +168,18 @@ var Constellations = (function () {
     racine.appendChild(e);
     return v;
   }
-  function message(nom) {
+  function message(nom, couleur) {
     var login = String(nom).toLowerCase();
     if (CONFIG.ignores.indexOf(login) >= 0) return;
-    var v = vivants[login] || creer(login, nom, false);
+    var v = vivants[login] || creer(login, nom, false, couleur);
     v.dernier = Date.now();
     if (!v.lurk) { v.el.classList.remove('pulse'); void v.el.offsetWidth; v.el.classList.add('pulse'); armer(v); }
   }
-  function lurk(nom) {
+  function lurk(nom, couleur) {
     var login = String(nom).toLowerCase();
     if (CONFIG.ignores.indexOf(login) >= 0) return;
     var v = vivants[login];
-    if (!v) creer(login, nom, true);
+    if (!v) creer(login, nom, true, couleur);
     else if (!v.lurk) { v.lurk = true; v.el.classList.add('lurk'); clearTimeout(v.minuteur); cadrer(v, false); }
     sauver();
   }
@@ -273,9 +288,10 @@ var Constellations = (function () {
     window.addEventListener('storage', function (e) { if (e.key === CLE) synchroniser(); });
 
     if (typeof ecouterChatTwitch === 'function') ecouterChatTwitch(CONFIG.chaine, function (msg) {
-      if (msg.mot === '!lurk') lurk(msg.nom);
+      var couleur = msg.tags && msg.tags.color;
+      if (msg.mot === '!lurk') lurk(msg.nom, couleur);
       else if (msg.mot === '!here') here(msg.nom);
-      else message(msg.nom);
+      else message(msg.nom, couleur);
     });
 
     // Historique du chat : retrouve les !lurk / !here envoyes pendant que cette page n'etait pas ouverte.
@@ -284,9 +300,10 @@ var Constellations = (function () {
     if (typeof ecouterChatTwitch === 'function' && ecouterChatTwitch.historique) ecouterChatTwitch.historique(CONFIG.chaine, function (msg) {
       var age = Date.now() - msg.ts;
       if (age > SESSION_H * 3600000) return;
-      if (msg.mot === '!lurk') lurk(msg.nom);
+      var couleur = msg.tags && msg.tags.color;
+      if (msg.mot === '!lurk') lurk(msg.nom, couleur);
       else if (msg.mot === '!here') here(msg.nom);
-      else if (age < CONFIG.duree) message(msg.nom);
+      else if (age < CONFIG.duree) message(msg.nom, couleur);
     });
 
     var test = q.get('test'), testLurk = q.get('testlurk');
@@ -297,5 +314,5 @@ var Constellations = (function () {
     requestAnimationFrame(image);
   }
 
-  return { init: init, message: message, lurk: lurk, here: here, dessin: dessin, forme: forme, LARG: LARG, HAUT: HAUT };
+  return { init: init, message: message, lurk: lurk, here: here, dessin: dessin, forme: forme, clair: clair, LARG: LARG, HAUT: HAUT };
 })();
