@@ -5,12 +5,15 @@
 //
 //   !ciel                         la personne s'ajoute a la carte
 //   !ciel <pseudo> add|remove     ajoute / retire quelqu'un (droits.ciel)
+//   !ciel  (en reponse a un message)       ajoute l'auteur du message (couleur retrouvee dans le chat recent)
+//   !ciel remove  (en reponse)             le retire
 //   !modo <pseudo> add [role]     donne un role (defaut "modo") (droits.modo : streamer seulement par defaut)
 //   !modo <pseudo> remove         retire le role
 //
 // etat = { ciel: { viewers: [ { login, nom } ] }, modo: { droits: { ciel: [roles], modo: [roles] }, roles: { pseudo: role } } }
 // Le streamer peut toujours tout faire. Un role ne donne des droits que s'il figure dans `droits`.
-// Message = { login (minuscules, donne par Twitch : non usurpable), nom (pseudo affiche), couleur (#rrggbb, facultative), texte, ts }.
+// Message = { login (minuscules, donne par Twitch : non usurpable), nom (pseudo affiche), couleur (#rrggbb, facultative), texte, ts,
+//   et pour une reponse : reponse (login du message repondu), nomReponse (son pseudo affiche), couleurReponse (sa couleur si connue) }.
 // =====================================================================================
 (function (racine, fabrique) {
   if (typeof module === 'object' && module.exports) module.exports = fabrique(); else racine.CielRegles = fabrique();
@@ -29,9 +32,17 @@
 
   // Texte d'un message -> commande, ou null (pas une commande, ou mal formee).
   function commande(msg) {
-    var mots = String(msg.texte || '').trim().split(/\s+/), mot = mots[0].toLowerCase(), args = mots.slice(1);
+    var texte = String(msg.texte || '').trim();
+    if (msg.reponse) texte = texte.replace(/^@\S+\s+/, '');                  // Twitch prefixe une reponse par "@pseudo "
+    var mots = texte.split(/\s+/), mot = mots[0].toLowerCase(), args = mots.slice(1);
     if (mot !== '!ciel' && mot !== '!modo') return null;
     var c = { commande: mot.slice(1), par: norm(msg.login), nom: msg.nom || msg.login, couleur: /^#[0-9a-f]{6}$/i.test(msg.couleur || '') ? msg.couleur : '', cible: '', action: '', role: '', nomCible: '' };
+    var parent = norm(msg.reponse);
+    if (c.commande === 'ciel' && parent && LOGIN.test(parent) && (!args.length || (args.length === 1 && /^(add|remove)$/i.test(args[0])))) {
+      c.cible = parent; c.nomCible = msg.nomReponse || msg.reponse; c.action = norm(args[0]) || 'add';   // en reponse : on vise l'auteur du message
+      c.couleurCible = /^#[0-9a-f]{6}$/i.test(msg.couleurReponse || '') ? msg.couleurReponse : '';
+      return c;
+    }
     if (!args.length) return c.commande === 'ciel' ? c : null;                 // !modo demande une cible et une action
     c.cible = norm(args[0]); c.nomCible = args[0].replace(/^@/, ''); c.action = norm(args[1]);
     if (c.action !== 'add' && c.action !== 'remove') return null;
@@ -55,7 +66,8 @@
         if (ciel.viewers.length >= MAX_VIEWERS) return '';
         var nom = String(c.cible ? c.nomCible : c.nom).replace(/[^\w]/g, '').slice(0, 25);
         var v = { login: login, nom: nom.toLowerCase() === login ? nom : login };
-        if (!c.cible && c.couleur) v.couleur = c.couleur;                          // couleur du pseudo : seulement si la personne s'ajoute elle-meme
+        var col = c.cible ? c.couleurCible : c.couleur;                            // couleur du pseudo : la sienne, ou (en reponse) celle retrouvee dans le chat
+        if (col) v.couleur = col;
         ciel.viewers.push(v);   // le pseudo affiche ne peut differer du login que par la casse
         return 'ajoute ' + login;
       }

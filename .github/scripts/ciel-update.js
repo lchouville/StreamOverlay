@@ -34,7 +34,7 @@ function messages(lignes) {
     // Le ":" avant le texte est facultatif : robotty le supprime quand le message tient en un seul mot ("PRIVMSG #chaine !ciel").
     const m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\S+ :?(.*)$/.exec(l); if (!m) return;
     const tags = lireTags(m[1]);
-    out.push({ login: m[2].toLowerCase(), nom: tags['display-name'] || m[2], couleur: tags.color || '', texte: m[3].trim(), ts: parseInt(tags['tmi-sent-ts'], 10) || 0 });
+    out.push({ login: m[2].toLowerCase(), nom: tags['display-name'] || m[2], couleur: tags.color || '', reponse: (tags['reply-parent-user-login'] || '').toLowerCase(), nomReponse: tags['reply-parent-display-name'] || '', texte: m[3].trim(), ts: parseInt(tags['tmi-sent-ts'], 10) || 0 });
   });
   return out.sort((a, b) => a.ts - b.ts);
 }
@@ -54,7 +54,11 @@ async function main() {
   }
 
   const faits = []; let dernier = etat.dernier;
-  messages(lignes).filter(m => m.ts > etat.dernier).forEach(m => {
+  const vues = {};                                                            // dernier couleur vue pour chaque pseudo (pour les reponses)
+  messages(lignes).forEach(m => {
+    if (m.couleur) vues[m.login] = m.couleur;
+    if (m.ts <= etat.dernier) return;
+    if (m.reponse) m.couleurReponse = vues[m.reponse];
     const c = commande(m); if (!c) return;
     dernier = Math.max(dernier, m.ts);
     const r = appliquer(etat, streamer, c);
