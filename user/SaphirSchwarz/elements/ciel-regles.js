@@ -10,7 +10,7 @@
 //
 // etat = { ciel: { viewers: [ { login, nom } ] }, modo: { droits: { ciel: [roles], modo: [roles] }, roles: { pseudo: role } } }
 // Le streamer peut toujours tout faire. Un role ne donne des droits que s'il figure dans `droits`.
-// Message = { login (minuscules, donne par Twitch : non usurpable), nom (pseudo affiche), texte, ts }.
+// Message = { login (minuscules, donne par Twitch : non usurpable), nom (pseudo affiche), couleur (#rrggbb, facultative), texte, ts }.
 // =====================================================================================
 (function (racine, fabrique) {
   if (typeof module === 'object' && module.exports) module.exports = fabrique(); else racine.CielRegles = fabrique();
@@ -31,7 +31,7 @@
   function commande(msg) {
     var mots = String(msg.texte || '').trim().split(/\s+/), mot = mots[0].toLowerCase(), args = mots.slice(1);
     if (mot !== '!ciel' && mot !== '!modo') return null;
-    var c = { commande: mot.slice(1), par: norm(msg.login), nom: msg.nom || msg.login, cible: '', action: '', role: '', nomCible: '' };
+    var c = { commande: mot.slice(1), par: norm(msg.login), nom: msg.nom || msg.login, couleur: /^#[0-9a-f]{6}$/i.test(msg.couleur || '') ? msg.couleur : '', cible: '', action: '', role: '', nomCible: '' };
     if (!args.length) return c.commande === 'ciel' ? c : null;                 // !modo demande une cible et une action
     c.cible = norm(args[0]); c.nomCible = args[0].replace(/^@/, ''); c.action = norm(args[1]);
     if (c.action !== 'add' && c.action !== 'remove') return null;
@@ -50,9 +50,13 @@
       if (c.cible && !peut('ciel')) return '';
       var i = ciel.viewers.findIndex(function (v) { return v.login === login; });
       if (!c.cible || c.action === 'add') {
-        if (i >= 0 || ciel.viewers.length >= MAX_VIEWERS) return '';
+        // Deja dans le ciel : seule sa propre commande peut mettre a jour la couleur de son pseudo.
+        if (i >= 0) { if (!c.cible && c.couleur && ciel.viewers[i].couleur !== c.couleur) { ciel.viewers[i].couleur = c.couleur; return 'couleur ' + login; } return ''; }
+        if (ciel.viewers.length >= MAX_VIEWERS) return '';
         var nom = String(c.cible ? c.nomCible : c.nom).replace(/[^\w]/g, '').slice(0, 25);
-        ciel.viewers.push({ login: login, nom: nom.toLowerCase() === login ? nom : login });   // le pseudo affiche ne peut differer du login que par la casse
+        var v = { login: login, nom: nom.toLowerCase() === login ? nom : login };
+        if (!c.cible && c.couleur) v.couleur = c.couleur;                          // couleur du pseudo : seulement si la personne s'ajoute elle-meme
+        ciel.viewers.push(v);   // le pseudo affiche ne peut differer du login que par la casse
         return 'ajoute ' + login;
       }
       if (i >= 0) { ciel.viewers.splice(i, 1); return 'retire ' + login; }

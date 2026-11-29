@@ -174,7 +174,7 @@
         });
         const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = msg.nom; nom.style.color = clair(msg.tags.color);
         tete.appendChild(nom); groupe.appendChild(tete);
-        const cs = document.createElement('div'); cs.className = 'constellation'; cs.appendChild(Constellations.dessin(msg.login));
+        const cs = document.createElement('div'); cs.className = 'constellation'; cs.appendChild(Constellations.dessin(msg.login, msg.tags.color));
         const corps = document.createElement('div'); corps.className = 'corps'; const tx = document.createElement('div'); tx.className = 'textes';
         corps.appendChild(cs); corps.appendChild(tx); groupe.appendChild(corps);
       }
