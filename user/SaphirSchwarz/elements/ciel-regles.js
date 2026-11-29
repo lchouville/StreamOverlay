@@ -5,7 +5,9 @@
 //
 //   !ciel                         la personne s'ajoute a la carte
 //   !ciel <pseudo> add|remove     ajoute / retire quelqu'un (droits.ciel)
-//   !ciel  (en reponse a un message)       ajoute l'auteur du message (couleur retrouvee dans le chat recent)
+//   !ciel  (en reponse a un message)       ajoute l'auteur du message
+//   Couleur d'une personne ajoutee par quelqu'un d'autre : d'abord celle de son dernier message dans le chat recent (le
+//   demandeur la fournit dans c.couleurCible), sinon, en secours, le service public api.ivr.fi (couleurIvr, non officiel).
 //   !ciel remove  (en reponse)             le retire
 //   !modo <pseudo> add [role]     donne un role (defaut "modo") (droits.modo : streamer seulement par defaut)
 //   !modo <pseudo> remove         retire le role
@@ -82,5 +84,23 @@
     return '';
   }
 
-  return { commande: commande, appliquer: appliquer, normaliser: normaliser, norm: norm };
+  // Couleur de pseudo d'un compte Twitch, via le service public api.ivr.fi (sans compte ni cle, non officiel : s'il est
+  // indisponible, ou si la personne n'a pas choisi de couleur, on renvoie ''). Seul le pseudo (public) est envoye.
+  function couleurIvr(login) {
+    if (typeof fetch !== 'function' || !LOGIN.test(login)) return Promise.resolve('');
+    var opts = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(5000) } : {};
+    return fetch('https://api.ivr.fi/v2/twitch/user?login=' + encodeURIComponent(login), opts)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { var u = Array.isArray(j) ? j[0] : j, c = u && u.chatColor; return /^#[0-9a-f]{6}$/i.test(c || '') ? c : ''; })
+      .catch(function () { return ''; });
+  }
+  // Une personne vient d'etre ajoutee par un autre (c.cible) sans couleur connue : va la chercher et l'enregistre.
+  // Renvoie une promesse de true si la couleur a ete ajoutee.
+  function completerCouleur(etat, c) {
+    var v = c.cible && etat.ciel.viewers.find(function (x) { return x.login === c.cible; });
+    if (!v || v.couleur) return Promise.resolve(false);
+    return couleurIvr(c.cible).then(function (col) { if (!col || v.couleur) return false; v.couleur = col; return true; });
+  }
+
+  return { commande: commande, appliquer: appliquer, normaliser: normaliser, norm: norm, couleurIvr: couleurIvr, completerCouleur: completerCouleur };
 });

@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Les regles (qui peut faire quoi) sont dans le meme fichier que celui de la carte du ciel, pour que les deux donnent le meme resultat.
-const { commande, appliquer, normaliser, norm } = require('../../user/SaphirSchwarz/elements/ciel-regles.js');
+const { commande, appliquer, normaliser, norm, completerCouleur } = require('../../user/SaphirSchwarz/elements/ciel-regles.js');
 
 // ---- lecture du chat -------------------------------------------------------------------
 function lireTags(brut) {
@@ -54,17 +54,20 @@ async function main() {
   }
 
   const faits = []; let dernier = etat.dernier;
-  const vues = {};                                                            // dernier couleur vue pour chaque pseudo (pour les reponses)
-  messages(lignes).forEach(m => {
+  const vues = {}, nomsVus = {};                                                            // dernier couleur vue pour chaque pseudo (pour les reponses)
+  for (const m of messages(lignes)) {
     if (m.couleur) vues[m.login] = m.couleur;
-    if (m.ts <= etat.dernier) return;
+    nomsVus[m.login] = m.nom;
+    if (m.ts <= etat.dernier) continue;
     if (m.reponse) m.couleurReponse = vues[m.reponse];
-    const c = commande(m); if (!c) return;
+    const c = commande(m); if (!c) continue;
+    if (c.cible && nomsVus[c.cible]) c.nomCible = nomsVus[c.cible];             // pseudo avec ses majuscules, tel qu'il s'ecrit dans le chat
+    if (c.cible && !c.couleurCible) c.couleurCible = vues[c.cible] || '';      // 1) couleur vue dans le chat recent
     dernier = Math.max(dernier, m.ts);
     const r = appliquer(etat, streamer, c);
-    if (r) faits.push(c.commande + ' ' + r);
+    if (r) { faits.push(c.commande + ' ' + r); if (r.startsWith('ajoute') && await completerCouleur(etat, c)) faits.push('couleur ' + c.cible); }   // 2) sinon, service ivr
     else console.error('Ignore : ' + c.par + ' ' + c.commande + ' ' + (c.cible || '') + ' ' + c.action);
-  });
+  }
   if (dernier === etat.dernier) process.exit(0);                              // aucune nouvelle commande
 
   fs.mkdirSync(dossier, { recursive: true });
