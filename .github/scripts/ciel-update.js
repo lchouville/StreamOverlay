@@ -31,7 +31,8 @@ function lireTags(brut) {
 function messages(lignes) {
   const out = [];
   lignes.forEach(l => {
-    const m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\S+ :(.*)$/.exec(l); if (!m) return;
+    // Le ":" avant le texte est facultatif : robotty le supprime quand le message tient en un seul mot ("PRIVMSG #chaine !ciel").
+    const m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\S+ :?(.*)$/.exec(l); if (!m) return;
     const tags = lireTags(m[1]);
     out.push({ login: m[2].toLowerCase(), nom: tags['display-name'] || m[2], texte: m[3].trim(), ts: parseInt(tags['tmi-sent-ts'], 10) || 0 });
   });

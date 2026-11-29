@@ -42,7 +42,8 @@ var ecouterChatTwitch = (function () {
   // Ligne IRC brute -> message (PRIVMSG) ou evenement (USERNOTICE) passe aux ecouteurs de c.
   // ts : heure d'envoi donnee par Twitch (tmi-sent-ts), la meme pour toutes les sources.
   function traiter(CHAINE, c, ligne) {
-    var m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\S+ :(.*)$/.exec(ligne);
+    // Le ":" avant le texte est facultatif : l'historique (robotty) le supprime quand le message tient en un seul mot ("!lurk").
+    var m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\S+ :?(.*)$/.exec(ligne);
     if (m) {
       var tags = lireTags(m[1]), badges = tags.badges || '', texte = m[3].trim();
       appeler(c.messages, {
