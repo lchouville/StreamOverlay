@@ -151,8 +151,8 @@
     F = innerHeight / 2 / Math.tan(37.5 * Math.PI / 180);                  // focale : champ vertical de 75 degres
     cMax = 1 - Math.max(1e-5, ESP * 0.4 * 0.6 * F / 600);                 // la plus petite constellation peut remplir ~600 px
   }
-  // Seul texte affiche sous le titre : le total (remplace brievement par le message d'une recherche ratee).
-  const total = () => { document.getElementById('sous').textContent = N.toLocaleString('fr-FR') + ' constellation' + (N > 1 ? 's' : ''); };
+  // Seul texte affiche sous le titre : le total + comment apparaitre (remplace brievement par le message d'une recherche ratee).
+  const total = () => { document.getElementById('sous').textContent = N.toLocaleString('fr-FR') + ' constellation' + (N > 1 ? 's' : '') + ' · utilise la commande !ciel en live pour apparaitre'; };
   function vue() { sale = true; }
   function actif() { rapide = true; clearTimeout(finRapide); finRapide = setTimeout(() => { rapide = false; vue(); }, 160); vue(); }
 
