@@ -113,7 +113,7 @@
       dirs[3 * i] = x * k; dirs[3 * i + 1] = y * k; dirs[3 * i + 2] = w * k;
       ang[i] = ESP * 0.4 * (0.6 + 0.4 * alea(s, 3));                          // taille de la constellation sur la paroi (rayon 1)
     }
-    indexer(); ajuster(); if (!dejaVu) { accueil(); dejaVu = true; } trouve = -1; vue();   // la vue ne bouge plus quand la liste se met a jour
+    indexer(); ajuster(); if (!dejaVu) { accueil(); dejaVu = true; } trouve = -1; total(); vue();   // la vue ne bouge plus quand la liste se met a jour
   }
 
   // Index spatial : les points sont tous dans une petite calotte autour du pole, on les range donc dans une grille carree
@@ -151,6 +151,8 @@
     F = innerHeight / 2 / Math.tan(37.5 * Math.PI / 180);                  // focale : champ vertical de 75 degres
     cMax = 1 - Math.max(1e-5, ESP * 0.4 * 0.6 * F / 600);                 // la plus petite constellation peut remplir ~600 px
   }
+  // Seul texte affiche sous le titre : le total (remplace brievement par le message d'une recherche ratee).
+  const total = () => { document.getElementById('sous').textContent = N.toLocaleString('fr-FR') + ' constellation' + (N > 1 ? 's' : ''); };
   function vue() { sale = true; }
   function actif() { rapide = true; clearTimeout(finRapide); finRapide = setTimeout(() => { rapide = false; vue(); }, 160); vue(); }
 
@@ -269,8 +271,6 @@
         if (bw < 90) nomSous(trouve, sx, sy + Math.max(14, bw * 0.75) - 14, 120);
       }
     }
-    const dd = versParoi(bf);
-    document.getElementById('sous').textContent = N.toLocaleString('fr-FR') + ' constellation' + (N > 1 ? 's' : '') + ' · zoom ×' + (1 / Math.max(dd, 1e-6)).toFixed(1) + ' · glisser = tourner, molette = se rapprocher de la paroi' + (N === 0 ? ' · tape !ciel dans le chat pour y placer la tienne' : '');
   }
   let derniere = 0;
   (function boucle(t) {
@@ -322,7 +322,7 @@
   document.getElementById('chercher').addEventListener('submit', e => {
     e.preventDefault();
     const i = indexDe(document.getElementById('q').value);
-    if (i < 0) { document.getElementById('sous').textContent = 'Aucune constellation trouvee.'; return; }
+    if (i < 0) { const m = document.getElementById('sous'); m.textContent = 'Aucune constellation trouvee.'; setTimeout(total, 3000); return; }
     trouve = i;
     const p = [dirs[3 * i], dirs[3 * i + 1], dirs[3 * i + 2]], D = borne(ang[i] * F / 260, 1 - cMax, 0.6);   // assez pres pour qu'elle fasse ~260 px
     aller([p[0] * (1 - D), p[1] * (1 - D), p[2] * (1 - D)], p);
