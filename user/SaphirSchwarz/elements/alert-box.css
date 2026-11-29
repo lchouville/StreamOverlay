@@ -131,3 +131,55 @@
 /* Aucune animation en boucle : tout se joue une seule fois, puis la box reste fixe.
    C'est OBS qui declenche / arrete la video. */
 .alert .star { animation-iteration-count: 1; animation-fill-mode: both; }
+
+/* ---- alertes en direct (live.html, stage 700x240) : un corps celeste arrive, la box apparait a l'impact ---- */
+.alert.live { inset: auto; left: 175px; top: 80px; width: 350px; height: 80px; opacity: 0; }
+.alert.live.apparait { animation: impact-box 0.6s ease-out forwards; }
+@keyframes impact-box {
+  0%   { opacity: 0; transform: scale(0.6); filter: brightness(3); }
+  40%  { opacity: 1; transform: scale(1.06); filter: brightness(1.8); }
+  100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+.alert.live.sort { animation: sortie 0.5s ease-in forwards; }
+@keyframes sortie { from { opacity: 1; } to { opacity: 0; transform: translateY(-8px) scale(0.97); } }
+
+/* corps celeste : tete lumineuse a droite, queue degradee a gauche, orientee dans le sens du deplacement */
+.comete {
+  position: absolute;
+  transform-origin: 100% 50%;
+  opacity: 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--c) 55%, transparent) 70%, var(--c));
+  filter: drop-shadow(0 0 6px var(--c));
+  animation: comete 0.9s cubic-bezier(.45, 0, 1, 1) both;
+  z-index: 3;
+}
+.comete::after {                                           /* la tete */
+  content: '';
+  position: absolute;
+  right: calc(var(--h) * -1.25); top: 50%;
+  width: calc(var(--h) * 2.5); height: calc(var(--h) * 2.5);
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, var(--c) 55%, transparent 72%);
+}
+@keyframes comete {
+  0%   { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(var(--r)); }
+  12%  { opacity: 1; }
+  92%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(0, 0) rotate(var(--r)); }
+}
+
+/* onde de choc a l'impact */
+.impact {
+  position: absolute;
+  width: 20px; height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  border: 2px solid var(--gold-bright);
+  box-shadow: 0 0 14px var(--gold-bright), inset 0 0 10px var(--gold-bright);
+  animation: onde 1.1s ease-out forwards;
+  z-index: 3;
+}
+.impact.feu { border-color: #ff8a3d; box-shadow: 0 0 18px #ff6a1a, inset 0 0 12px #ff6a1a; animation-duration: 1.3s; }
+@keyframes onde { 0% { opacity: 1; transform: scale(0.4); } 100% { opacity: 0; transform: scale(9); } }
