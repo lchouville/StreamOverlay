@@ -5,6 +5,7 @@
 //
 //   !ciel                         la personne s'ajoute a la carte
 //   !ciel <pseudo> add|remove     ajoute / retire quelqu'un (droits.ciel)
+//   !ciel <pseudo> <pseudo> ... add|remove   plusieurs d'un coup (jusqu'a 20, avec ou sans @, doublons et pseudos invalides ignores)
 //   !ciel  (en reponse a un message)       ajoute l'auteur du message
 //   Couleur d'une personne ajoutee par quelqu'un d'autre : d'abord celle de son dernier message dans le chat recent (le
 //   demandeur la fournit dans c.couleurCible), sinon, en secours, le service public api.ivr.fi (couleurIvr, non officiel).
@@ -32,26 +33,40 @@
     return { ciel: ciel, modo: modo };
   }
 
-  // Texte d'un message -> commande, ou null (pas une commande, ou mal formee).
-  function commande(msg) {
+  var MAX_CIBLES = 20;
+  // Texte d'un message -> liste de commandes (une par pseudo vise). Liste vide : pas une commande, ou mal formee.
+  function commandes(msg) {
     var texte = String(msg.texte || '').trim();
     if (msg.reponse) texte = texte.replace(/^@\S+\s+/, '');                  // Twitch prefixe une reponse par "@pseudo "
     var mots = texte.split(/\s+/), mot = mots[0].toLowerCase(), args = mots.slice(1);
-    if (mot !== '!ciel' && mot !== '!modo') return null;
+    if (mot !== '!ciel' && mot !== '!modo') return [];
     var c = { commande: mot.slice(1), par: norm(msg.login), nom: msg.nom || msg.login, couleur: /^#[0-9a-f]{6}$/i.test(msg.couleur || '') ? msg.couleur : '', cible: '', action: '', role: '', nomCible: '' };
     var parent = norm(msg.reponse);
     if (c.commande === 'ciel' && parent && LOGIN.test(parent) && (!args.length || (args.length === 1 && /^(add|remove)$/i.test(args[0])))) {
       c.cible = parent; c.nomCible = msg.nomReponse || msg.reponse; c.action = norm(args[0]) || 'add';   // en reponse : on vise l'auteur du message
       c.couleurCible = /^#[0-9a-f]{6}$/i.test(msg.couleurReponse || '') ? msg.couleurReponse : '';
-      return c;
+      return [c];
     }
-    if (!args.length) return c.commande === 'ciel' ? c : null;                 // !modo demande une cible et une action
-    c.cible = norm(args[0]); c.nomCible = args[0].replace(/^@/, ''); c.action = norm(args[1]);
-    if (c.action !== 'add' && c.action !== 'remove') return null;
-    if (c.commande === 'modo' && c.action === 'add' && args[2]) c.role = norm(args[2]);
-    if (args.length > (c.role ? 3 : 2)) return null;
-    return LOGIN.test(c.cible) ? c : null;
+    if (!args.length) return c.commande === 'ciel' ? [c] : [];                 // !modo demande une cible et une action
+    if (c.commande === 'modo') {                                                // !modo <pseudo> add [role] | remove : un seul pseudo
+      c.cible = norm(args[0]); c.nomCible = args[0].replace(/^@/, ''); c.action = norm(args[1]);
+      if (c.action !== 'add' && c.action !== 'remove') return [];
+      if (c.action === 'add' && args[2]) c.role = norm(args[2]);
+      if (args.length > (c.role ? 3 : 2)) return [];
+      return LOGIN.test(c.cible) ? [c] : [];
+    }
+    // !ciel <pseudo> [<pseudo> ...] add|remove : le dernier mot est l'action, tous les autres sont des pseudos
+    var action = norm(args[args.length - 1]);
+    if (args.length < 2 || (action !== 'add' && action !== 'remove')) return [];
+    var vus = {}, out = [];
+    args.slice(0, -1).slice(0, MAX_CIBLES).forEach(function (a) {
+      var nomC = a.replace(/^@/, '').replace(/[,;]+$/, ''), login = norm(nomC);
+      if (!LOGIN.test(login) || vus[login]) return;
+      vus[login] = 1; out.push(Object.assign({}, c, { cible: login, nomCible: nomC, action: action }));
+    });
+    return out;
   }
+  function commande(msg) { return commandes(msg)[0] || null; }               // la premiere (sert a savoir si le message est une commande)
 
   // Applique une commande sur l'etat (modifie `etat`). Renvoie un court compte rendu, ou '' si rien n'a change.
   function appliquer(etat, streamer, c) {
@@ -102,5 +117,5 @@
     return couleurIvr(c.cible).then(function (col) { if (!col || v.couleur) return false; v.couleur = col; return true; });
   }
 
-  return { commande: commande, appliquer: appliquer, normaliser: normaliser, norm: norm, couleurIvr: couleurIvr, completerCouleur: completerCouleur };
+  return { commande: commande, commandes: commandes, appliquer: appliquer, normaliser: normaliser, norm: norm, couleurIvr: couleurIvr, completerCouleur: completerCouleur };
 });

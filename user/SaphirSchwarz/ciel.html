@@ -354,14 +354,15 @@
       const cle = msg.ts + '|' + msg.login + '|' + msg.texte; if (vus.has(cle)) return; vus.add(cle); if (vus.size > 5000) vus.clear();
       msg.couleur = col;                                                  // couleur du pseudo, donnee par Twitch avec le message
       msg.reponse = ((msg.tags && msg.tags['reply-parent-user-login']) || '').toLowerCase(); msg.nomReponse = msg.tags && msg.tags['reply-parent-display-name']; msg.couleurReponse = couleursVues[msg.reponse];
-      const c = CielRegles.commande(msg);
-      if (c && c.cible && nomsVus[c.cible]) c.nomCible = nomsVus[c.cible];                  // pseudo avec ses majuscules
-      if (c && c.cible && !c.couleurCible) c.couleurCible = couleursVues[c.cible] || '';   // 1) couleur vue dans le chat
-      const r = c && CielRegles.appliquer(etat, CHAINE, c);
-      if (r) {
-        if (pret) afficher(); else aRedessiner = true;
-        // 2) sinon, couleur demandee au service ivr : elle s'ajoute quand elle arrive, sans bloquer les commandes suivantes
-        if (r.startsWith('ajoute')) CielRegles.completerCouleur(etat, c).then(ok => { if (ok) afficher(); });
+      for (const c of CielRegles.commandes(msg)) {                          // une commande par pseudo vise
+        if (c.cible && nomsVus[c.cible]) c.nomCible = nomsVus[c.cible];             // pseudo avec ses majuscules
+        if (c.cible && !c.couleurCible) c.couleurCible = couleursVues[c.cible] || '';   // 1) couleur vue dans le chat
+        const r = CielRegles.appliquer(etat, CHAINE, c);
+        if (r) {
+          if (pret) afficher(); else aRedessiner = true;
+          // 2) sinon, couleur demandee au service ivr : elle s'ajoute quand elle arrive, sans bloquer les commandes suivantes
+          if (r.startsWith('ajoute')) CielRegles.completerCouleur(etat, c).then(ok => { if (ok) afficher(); });
+        }
       }
     }
     Promise.all([raw('ciel.json').catch(() => fetch('data/ciel.json').then(r => r.json()).catch(() => null)), raw('modo.json').catch(() => null), raw('etat.json').catch(() => ({}))])
