@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Template - Fond plein</title>
+<link rel="stylesheet" href="../elements/theme.css">
+<style>
+  /* Fond plein pour les scenes "Starting soon" / "Stream ending" : rien n'est transparent.
+     Canvas de reference : 1920x1080. Le fond remplit tout SAUF les zones ci-dessous, qui restent transparentes pour laisser voir le jeu / la cam. */
+  body { width: 1920px; height: 1080px; position: relative; }
+  #fond { position: absolute; inset: 0;  }
+
+</style>
+</head>
+<body>
+  <div id="fond" class="bg"></div>
+
+</body>
+</html>

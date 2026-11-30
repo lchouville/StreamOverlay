@@ -1,0 +1,70 @@
+/* ---------- Timer box ---------- */
+.timer-box {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: linear-gradient(160deg, var(--panel-light) 0%, var(--panel-dark) 100%);
+  overflow: hidden;
+}
+
+.timer-box .ring { position: absolute; inset: 0; pointer-events: none; }
+.timer-box .ring-outer { border: 2px solid var(--accent); border-radius: 16px; box-shadow: 0 0 10px rgba(91,140,255, 0.35); }
+.timer-box .ring-dotted { inset: 5px; border: 2px dotted var(--accent-dim); border-radius: 12px; }
+.timer-box .ring-inner { inset: 9px; border: 1px solid var(--accent); border-radius: 8px; }
+
+.timer-label {
+  position: relative;
+  z-index: 1;
+  font-size: 14px;
+  color: var(--accent);
+  text-transform: uppercase;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.timer-time {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 52px;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 12px rgba(91,140,255, 0.7);
+}
+
+/* etats */
+.timer-box.paused .timer-time { opacity: 0.6; }
+.timer-box.warning .timer-time { color: #ffb45a; text-shadow: 0 0 12px rgba(255, 140, 40, 0.7); }
+.timer-box.finished .timer-time {
+  color: var(--accent-bright);
+  text-shadow: 0 0 16px rgba(159,187,255, 0.9);
+  animation: timer-pulse 1s ease-in-out infinite;
+}
+
+@keyframes timer-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.timer-box { box-shadow: inset 0 0 22px rgba(91,140,255, 0.3); }
+.timer-box::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: -60%;
+  width: 40%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(159,187,255, 0.12), transparent);
+  animation: timer-shine 7s ease-in-out infinite;
+}
+@keyframes timer-shine { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+
+/* la source du timer fait exactement 320x110 : le liseré reste a l'interieur */
+.timer-box .ring-outer { outline: none; }
+.timer-box .ring-outer::before { inset: 0; }
