@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Template - Sans cam (blabla)</title>
+<link rel="stylesheet" href="../elements/theme.css">
+<style>
+  /* Variante sans cam : seule la zone de jeu est transparente.
+     Canvas de reference : 1920x1080. Le fond remplit tout SAUF les zones ci-dessous, qui restent transparentes pour laisser voir le jeu / la cam. */
+  body { width: 1920px; height: 1080px; position: relative; }
+  #fond { position: absolute; inset: 0; -webkit-mask-image: url(#trous); mask-image: url(#trous); }
+  #jeu { left: 30px; top: 195px; width: 1440px; height: 810px; }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute"><defs>
+    <mask id="trous" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">
+      <rect width="1920" height="1080" fill="white"/>
+      <rect x="30" y="195" width="1440" height="810" rx="14" fill="black"/>
+    </mask>
+  </defs></svg>
+  <div id="fond" class="bg"></div>
+  <div id="jeu" class="cadre"></div>
+</body>
+</html>

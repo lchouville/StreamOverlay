@@ -1,0 +1,32 @@
+/* Theme de base : seules ces variables definissent les couleurs et polices. Change-les pour habiller tout l'overlay. */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+:root {
+  --accent: #5b8cff;          /* couleur principale (cadres, titres) */
+  --accent-bright: #9fbbff;   /* version claire (textes mis en avant) */
+  --accent-dim: #3b5bb0;      /* version sombre (traits secondaires) */
+  --panel-dark: #0b0f1d;      /* fond des panneaux (degrade) */
+  --panel-light: #1a2240;
+  --text: #eef2ff;            /* texte courant */
+  --font-title: 'Poppins', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;   /* OBS : le fond de la page doit rester transparent */
+  overflow: hidden;
+  font-family: 'Poppins', sans-serif;
+}
+
+/* fond plein des scenes sans jeu (starting / ending) et autour des zones transparentes */
+.bg { background: radial-gradient(ellipse at 30% 20%, var(--panel-light) 0%, var(--panel-dark) 75%); }
+
+/* cadre simple autour d'une zone (jeu, cam, chat) */
+.cadre { position: absolute; pointer-events: none; border: 2px solid var(--accent); border-radius: 14px; box-shadow: 0 0 12px rgba(91,140,255,0.35), inset 0 0 16px rgba(91,140,255,0.2); }
+
+.label-font { font-family: var(--font-title); letter-spacing: 0.14em; }

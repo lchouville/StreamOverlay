@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Template - Chat</title>
+<link rel="stylesheet" href="../elements/theme.css">
+<style>
+  /* Source de 420x700, a placer sous la cam. Affiche le chat Twitch (pseudo en couleur, badges, emotes).
+     ?chaine=... autre chaine ; ?test=1 messages de demonstration sans chat. */
+  body { width: 420px; height: 700px; position: relative; }
+  #cadre { position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: 18px; box-shadow: 0 0 10px rgba(91,140,255,0.3), inset 0 0 16px rgba(91,140,255,0.2);
+    background: linear-gradient(180deg, rgba(26,34,64,0.55), rgba(11,15,29,0.65)); }
+  #chat { position: absolute; inset: 12px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%); mask-image: linear-gradient(180deg, transparent 0, #000 12%); }
+  .msg { font-size: 15px; line-height: 1.35; color: var(--text); padding: 4px 0 5px; border-bottom: 1px solid rgba(91,140,255,0.15);
+    overflow-wrap: anywhere; animation: msg-in .35s ease-out; }
+  .msg .nom { font-weight: 600; text-shadow: 0 0 2px #000; }
+  .msg .ligne + .ligne { margin-top: 3px; }
+  .msg img { height: 1.5em; vertical-align: middle; margin: -3px 1px 0; }
+  .msg .badge { height: 15px; width: 15px; margin: 0 4px 0 0; vertical-align: -3px; }
+  .msg .bits { border-left: 2px solid var(--accent); padding-left: 8px; }
+  @keyframes msg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+  <div id="cadre"></div>
+  <div id="chat"></div>
+
+<script src="../elements/twitch-chat.js"></script>
+<script>
+  (function () {
+    const params = new URLSearchParams(location.search), boite = document.getElementById('chat'), MAX = 30;
+    const chaine = params.get('chaine') || 'ta_chaine';           // <- mets le nom de ta chaine Twitch
+    const bots = ['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'wizebot'];   // leurs messages ne sont pas affiches
+    const badges = {};                                            // images officielles des badges (api.ivr.fi, lecture publique sans jeton)
+    function chargerBadges() {
+      const lire = u => fetch(u).then(r => r.json()).then(l => l.forEach(s => s.versions.forEach(v => { badges[s.set_id + '/' + v.id] = v.image_url_2x; }))).catch(() => {});
+      return lire('https://api.ivr.fi/v2/twitch/badges/global').then(() => lire('https://api.ivr.fi/v2/twitch/badges/channel?login=' + encodeURIComponent(chaine)));
+    }
+    // Couleur Twitch eclaircie pour rester lisible sur le fond sombre.
+    function clair(hex) {
+      const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 'var(--accent-bright)';
+      const n = parseInt(m[1], 16);
+      return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * 0.35)).join(',') + ')';
+    }
+    function ajouter(msg) {
+      if (bots.includes(msg.login) || msg.texte.charAt(0) === '!') return;
+      // emotes : "id:0-4,8-12/id2:6-7" (indices en caracteres Unicode)
+      const car = Array.from(msg.texte), places = [];
+      (msg.tags.emotes || '').split('/').forEach(e => { const p = e.split(':'); if (p.length > 1) p[1].split(',').forEach(r => { const ab = r.split('-'); places.push({ id: p[0], d: +ab[0], f: +ab[1] }); }); });
+      places.sort((a, b) => a.d - b.d);
+      const div = document.createElement('div'); div.className = 'msg' + (msg.bits ? ' bits' : '');
+      const tete = document.createElement('div');
+      (msg.tags.badges || '').split(',').forEach(b => { if (!b || !badges[b]) return; const im = document.createElement('img'); im.className = 'badge'; im.src = badges[b]; im.alt = b.split('/')[0]; tete.appendChild(im); });
+      const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = msg.nom; nom.style.color = clair(msg.tags.color); tete.appendChild(nom);
+      div.appendChild(tete);
+      const ligne = document.createElement('div'); ligne.className = 'ligne'; let i = 0;
+      places.forEach(p => {
+        if (p.d < i || p.f >= car.length) return;
+        ligne.appendChild(document.createTextNode(car.slice(i, p.d).join('')));
+        const im = document.createElement('img'); im.alt = car.slice(p.d, p.f + 1).join('');
+        im.src = 'https://static-cdn.jtvnw.net/emoticons/v2/' + encodeURIComponent(p.id) + '/default/dark/2.0';
+        ligne.appendChild(im); i = p.f + 1;
+      });
+      ligne.appendChild(document.createTextNode(car.slice(i).join('')));
+      div.appendChild(ligne); boite.appendChild(div);
+      while (boite.children.length > MAX) boite.firstChild.remove();
+    }
+    if (params.get('test')) {
+      ['Alice', 'Bob', 'Carole'].forEach((n, k) => setTimeout(() => ajouter({ login: n.toLowerCase(), nom: n, texte: 'Salut tout le monde, belle soiree ' + n + ' !', tags: { color: ['#1e90ff', '#8a2be2', '#2e8b57'][k] }, bits: 0 }), k * 700));
+    } else {
+      // historique recent d'abord (messages envoyes avant l'ouverture), puis le direct
+      chargerBadges().then(() => ecouterChatTwitch.historique(chaine, ajouter)).then(() => ecouterChatTwitch(chaine, ajouter));
+    }
+  })();
+</script>
+</body>
+</html>
