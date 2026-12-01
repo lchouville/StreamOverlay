@@ -1,6 +1,7 @@
 # dependances et sorties generees
 node_modules/
 export/
+user/manifest.json
 
 # OS / editeurs
 Thumbs.db

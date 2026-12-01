@@ -27,6 +27,7 @@
   // Completer / reparer des donnees lues (fichiers absents, vides ou abimes).
   function normaliser(ciel, modo) {
     ciel = ciel && typeof ciel === 'object' ? ciel : {}; if (!Array.isArray(ciel.viewers)) ciel.viewers = [];
+    if (!ciel.dernier || typeof ciel.dernier !== 'object') ciel.dernier = {};   // dernier follow/sub/gift connu (pour les bannieres)
     modo = modo && typeof modo === 'object' ? modo : {};
     modo.droits = Object.assign({ ciel: ['modo'], modo: [] }, modo.droits || {});
     modo.roles = modo.roles && typeof modo.roles === 'object' ? modo.roles : {};

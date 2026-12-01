@@ -23,6 +23,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Liste des pages (voir user/index.html) : regeneree ici plutot que commitee, pour avoir la bonne
+      # casse des noms de dossiers (le checkout Linux est sensible a la casse, contrairement a Windows).
+      - run: node tools/build-manifest.js
       # Seul user/ est publie : les URLs sont <repo>/SaphirSchwarz/... et <repo>/Elwe/... (sans "user/").
       - uses: actions/upload-pages-artifact@v3
         with:

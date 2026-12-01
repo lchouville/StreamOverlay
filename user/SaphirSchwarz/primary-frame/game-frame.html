@@ -5,10 +5,9 @@
 <title>Saphirshwartz - Primary Frame</title>
 <link rel="stylesheet" href="../elements/theme.css">
 <style>
-  /* Canvas de reference : 1920x1080, base sur le zoning (zoning/1.html) :
-     grid-template-columns: 1500px 420px ; grid-template-rows: 120px 240px 720px.
+  /* Canvas de reference : 1920x1080, base sur le zoning (zoning/1.html), cam remontee un peu :
      - game-rect  : 1440x810 (16:9), centre dans la cellule panel (30,195)
-     - cam-rect   : 420x240, cellule cam telle quelle (1500,120)
+     - cam-rect   : 420x240, remontee a (1500,80) au lieu de (1500,120)
      Le fond etoile remplit tout le canvas SAUF ces deux zones, qui restent 100% transparentes. */
   body { width: 1920px; height: 1080px; position: relative; }
 
@@ -30,7 +29,7 @@
   #cam-rect {
     position: absolute;
     left: 1500px;
-    top: 120px;
+    top: 80px;
     width: 420px;
     height: 240px;
   }
@@ -55,7 +54,7 @@
       <mask id="view-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">
         <rect x="0" y="0" width="1920" height="1080" fill="white"/>
         <rect x="30" y="195" width="1440" height="810" rx="18" fill="black"/>
-        <rect x="1500" y="120" width="420" height="240" rx="8" fill="black"/>
+        <rect x="1500" y="80" width="420" height="240" rx="8" fill="black"/>
       </mask>
     </defs>
   </svg>
@@ -78,14 +77,19 @@
   </div>
 
 <script src="../elements/stars.js"></script>
+<script src="../elements/xmas-constellations.js"></script>
 <script src="../elements/twitch-chat.js"></script>
 <script src="../elements/constellations.js"></script>
 <script src="../elements/motifs.js"></script>
 <script>
   spawnStarField(document.getElementById('bg-stars'), 140);
   spawnShootingStars(document.getElementById('bg-stars'));
+  spawnSnow(document.getElementById('bg-stars'), 50);
+  spawnXmasConstellations(document.getElementById('bg-stars'));
+  spawnSnowCadre(document.getElementById('bg-stars'), { x: 30, y: 195, w: 1440, h: 810 });
+  spawnSnowCadre(document.getElementById('bg-stars'), { x: 1500, y: 80, w: 420, h: 240 });
   // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, cam, chat.
-  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 120, w: 420, h: 240 }, { x: 1500, y: 360, w: 420, h: 700 }] });
+  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 80, w: 420, h: 240 }, { x: 1500, y: 360, w: 420, h: 700 }] });
 
   const gameRect = document.getElementById('game-rect');
   placeMedallion(gameRect, 'sunburst', 68, 0, 0);

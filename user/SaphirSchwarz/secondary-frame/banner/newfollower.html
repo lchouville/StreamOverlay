@@ -2,30 +2,39 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>Saphirshwartz - Alerte Nouveau Follower</title>
+<title>Saphirshwartz - Banniere Dernier Follow</title>
 <link rel="stylesheet" href="../../elements/theme.css">
 <style>
-  /* Canvas de reference : 250x60 (taille exacte de la pastille). */
-  body { width: 250px; height: 60px; }
+  /* Canvas de reference : 320x114 (320x76 pour la pastille elle-meme, fond transparent, + 20px de marge
+     en haut et 18px en bas pour la neige qui s'entasse dessus et les stalactites qui pendent dessous,
+     voir plus bas). Pseudo du dernier follower : le chat Twitch n'annonce pas les follows lui-meme, le
+     pseudo vient de l'annonce d'un bot (StreamElements, Streamlabs, Fossabot, Nightbot, Moobot, Wizebot),
+     confirmee par le compteur de followers (comme secondary-frame/alert/live.html). Garde en memoire
+     (localStorage) pour survivre a un rechargement de la source OBS. ?bots=a,b autres bots ;
+     ?motif=regexp si le message du bot n'est pas reconnu ; test manuel : ?user=Pseudo. */
+  body { width: 320px; height: 114px; position: relative; }
 
   .pill {
-    position: relative;
+    position: absolute;
+    top: 20px;
+    left: 0;
     display: flex;
     align-items: center;
-    width: 100%;
-    height: 100%;
-    padding: 0 0 0 8px;
-    background: linear-gradient(180deg, rgba(13,20,64,0.92), rgba(7,11,34,0.92));
+    width: 320px;
+    height: 76px;
+    padding: 0 14px 0 10px;
+    gap: 10px;
+    background: none;
     border: 1.5px solid var(--gold);
-    border-radius: 30px;
-    box-shadow: inset 0 0 10px rgba(217,201,138,0.25), 0 2px 8px rgba(0,0,0,0.5);
+    border-radius: 38px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
     overflow: hidden;
     box-sizing: border-box;
   }
 
   .icon-circle {
-    width: 44px;
-    height: 44px;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
     border: 1.5px solid var(--gold);
     display: flex;
@@ -36,15 +45,18 @@
     z-index: 1;
   }
 
-  .icon-circle svg { width: 22px; height: 22px; }
+  .icon-circle svg { width: 26px; height: 26px; }
 
-  /* Finitions : nebuleuse, halo or, saphir pulse dans l'icone, reflet qui balaie la pastille. */
+  .texte { min-width: 0; overflow: hidden; }
+  .label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-dim); white-space: nowrap; }
+  .pseudo { font-size: 18px; font-weight: 600; color: var(--gold-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 6px rgba(106,63,224,.6); }
+  .pseudo.vide { opacity: .4; font-weight: 400; font-size: 15px; text-shadow: none; }
+
+  /* Finitions : halo or, saphir pulse dans l'icone, reflet qui balaie la pastille. Fond transparent :
+     la pastille flotte directement sur le decor (plus grande, moins de place prise a l'ecran). */
   .pill {
-    background:
-      radial-gradient(ellipse 70% 120% at 85% 100%, rgba(106,63,224,0.35), transparent 70%),
-      linear-gradient(180deg, rgba(22,32,92,0.95), rgba(7,11,34,0.95));
     border-color: var(--gold-bright);
-    box-shadow: inset 0 0 12px rgba(106,63,224,0.35), 0 0 8px rgba(217,201,138,0.35), 0 2px 8px rgba(0,0,0,0.5);
+    box-shadow: 0 0 8px rgba(217,201,138,0.35), 0 2px 8px rgba(0,0,0,0.35);
   }
   .pill::after {
     content: '';
@@ -64,6 +76,8 @@
   }
   .icon-circle svg { filter: drop-shadow(0 0 3px rgba(243,230,179,0.8)); }
   @keyframes icon-pulse { 0%, 100% { box-shadow: 0 0 6px rgba(217,201,138,0.3); } 50% { box-shadow: 0 0 12px rgba(217,201,138,0.7); } }
+  .pill.pulse .icon-circle { animation: icon-pulse 4s ease-in-out infinite, pulse-flash .8s ease-out; }
+  @keyframes pulse-flash { 0% { box-shadow: 0 0 18px rgba(243,230,179,.9); } 100% { box-shadow: 0 0 8px rgba(217,201,138,.4); } }
 </style>
 </head>
 <body>
@@ -76,11 +90,46 @@
         <path d="M19 8v6M16 11h6"/>
       </svg>
     </div>
+    <div class="texte">
+      <div class="label">Dernier follow</div>
+      <div class="pseudo">-</div>
+    </div>
   </div>
 
 <script src="../../elements/stars.js"></script>
+<script src="../../elements/twitch-chat.js"></script>
+<script src="../../elements/alert-box.js"></script>
+<script src="../../elements/banniere.js"></script>
 <script>
   document.querySelectorAll('.star-field').forEach(f => spawnStarField(f, 8));
+  const params = new URLSearchParams(location.search);
+  const bots = params.get('bots') ? params.get('bots').toLowerCase().split(',') : null;
+  let motif = null; try { if (params.get('motif')) motif = new RegExp(params.get('motif'), 'i'); } catch (e) { /* motif invalide : ignore */ }
+
+  initBanniere('follow', (chaine, recevoir) => {
+    const annonces = [];                                    // follows annonces par un bot, pas encore rapproches d'une hausse du compteur
+    suivreFollows(chaine, a => {
+      const vu = Date.now();
+      setTimeout(() => {                                    // laisse 8 s au bot pour annoncer, puis prend le compteur en secours (anonyme)
+        const i = annonces.findIndex(t => t > vu - 60000);
+        if (i >= 0) annonces.splice(i, 1); else recevoir(a.user || '');
+      }, 8000);
+    });
+    ecouterChatTwitch(chaine, msg => {
+      const f = alerteFollowDepuisBot(msg, bots, motif);
+      if (f) { annonces.push(Date.now()); recevoir(f.user); }
+    });
+  });
+
+  // Neige comme sur les cadres jeu/cam/chat : tas en haut, stalactites en bas, decalees de 42px de
+  // chaque cote pour rester sur la partie droite de la pastille (border-radius 38 = bouts arrondis).
+  (function () {
+    const neige = new URLSearchParams(location.search).get('neige');
+    if (neige === '0' || (neige !== '1' && new Date().getMonth() !== 11)) return;
+    const canvas = { w: 320, h: 114 };
+    spawnSnowDrift(document.body, 42, 20, 320 - 84, canvas);
+    spawnStalactites(document.body, 42, 96, 320 - 84, canvas);
+  })();
 </script>
 </body>
 </html>

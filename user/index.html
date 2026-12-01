@@ -13,110 +13,142 @@
   small { opacity: .7; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 2rem; align-items: start; }
   .col { min-width: 0; }
+  .col.masque { display: none; }
+  #filtres { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 1rem 0; }
+  #filtres label { display: flex; align-items: center; gap: .4rem; cursor: pointer; }
   ul { margin: 0; padding-left: 1.2rem; }
   .preview { display: block; position: relative; cursor: pointer; aspect-ratio: 16 / 9; background: #000; border: 1px solid #d4af37; overflow: hidden; }
-  .preview .stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: top left; }
-  .preview iframe { position: absolute; border: 0; pointer-events: none; }
+  .preview iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; pointer-events: none; transform-origin: top left; }
+  /* capte le clic avant qu'il n'atteigne l'iframe : certains viewers (ex. la preview HTML de VS Code)
+     ne respectent pas pointer-events:none sur les iframes imbriquees. */
+  .preview::after { content: ''; position: absolute; inset: 0; }
 </style>
 </head>
 <body>
 <h1>StreamOverlay</h1>
 <p>Overlays pour la source Navigateur d'OBS.</p>
-<div class="cols">
-
-<section class="col">
-<h1>SaphirSchwarz</h1>
-<h2>Preview <small>game-frame</small></h2>
-<a class="preview" href="SaphirSchwarz/primary-frame/game-frame.html"><div class="stage" data-layers="[{&quot;src&quot;:&quot;SaphirSchwarz/primary-frame/game-frame.html&quot;},{&quot;src&quot;:&quot;SaphirSchwarz/secondary-frame/chat-frame.html&quot;,&quot;x&quot;:1500,&quot;y&quot;:360,&quot;w&quot;:420,&quot;h&quot;:700}]"></div></a>
-<h2>Scenes <small>frames + elements reunis</small></h2>
-<ul>
-  <li><a href="SaphirSchwarz/primary-frame/game-frame.html" data-layers="[{&quot;src&quot;:&quot;SaphirSchwarz/primary-frame/game-frame.html&quot;},{&quot;src&quot;:&quot;SaphirSchwarz/secondary-frame/chat-frame.html&quot;,&quot;x&quot;:1500,&quot;y&quot;:360,&quot;w&quot;:420,&quot;h&quot;:700}]">Jeu + cam + chat</a></li>
-  <li><a href="SaphirSchwarz/primary-frame/gamefull-frame.html" data-layers="[{&quot;src&quot;:&quot;SaphirSchwarz/primary-frame/gamefull-frame.html&quot;}]">Jeu plein ecran + cam</a></li>
-  <li><a href="SaphirSchwarz/secondary-frame/alert/live.html?demo=1" data-layers="[{&quot;src&quot;:&quot;SaphirSchwarz/primary-frame/game-frame.html&quot;},{&quot;src&quot;:&quot;SaphirSchwarz/secondary-frame/chat-frame.html&quot;,&quot;x&quot;:1500,&quot;y&quot;:360,&quot;w&quot;:420,&quot;h&quot;:700},{&quot;src&quot;:&quot;SaphirSchwarz/secondary-frame/alert/live.html?demo=1&quot;,&quot;x&quot;:610,&quot;y&quot;:0,&quot;w&quot;:700,&quot;h&quot;:240}]">Alertes en direct (sub, gift, bits, raid) - demo</a></li>
-  <li><a href="SaphirSchwarz/primary-frame/blabla-frame.html" data-layers="[{&quot;src&quot;:&quot;SaphirSchwarz/primary-frame/blabla-frame.html&quot;},{&quot;src&quot;:&quot;SaphirSchwarz/secondary-frame/chat-frame.html&quot;,&quot;x&quot;:1500,&quot;y&quot;:360,&quot;w&quot;:420,&quot;h&quot;:700}]">Blabla + chat</a></li>
-  <li><a href="SaphirSchwarz/primary-frame/full-frame.html" data-layers="[{&quot;src&quot;:&quot;SaphirSchwarz/primary-frame/full-frame.html&quot;},{&quot;src&quot;:&quot;SaphirSchwarz/secondary-frame/timer.html?time=10:00&amp;label=PAUSE&quot;,&quot;x&quot;:800,&quot;y&quot;:485,&quot;w&quot;:320,&quot;h&quot;:110}]">Starting / Ending (fond + timer)</a></li>
-  <li><a href="SaphirSchwarz/ciel.html?n=100" data-layers="[{&quot;src&quot;:&quot;SaphirSchwarz/ciel.html?n=100&quot;}]">Ciel des viewers (carte, !ciel)</a></li>
-</ul>
-<h2>Frames <small>1920x1080</small></h2>
-<ul>
-  <li><a href="SaphirSchwarz/primary-frame/game-frame.html">Jeu + cam</a></li>
-  <li><a href="SaphirSchwarz/primary-frame/gamefull-frame.html">Jeu plein ecran + cam</a></li>
-  <li><a href="SaphirSchwarz/primary-frame/blabla-frame.html">Blabla (sans cam)</a></li>
-  <li><a href="SaphirSchwarz/primary-frame/full-frame.html">Fond plein</a></li>
-  <li><a href="SaphirSchwarz/ciel.html">Ciel des viewers</a></li>
-  <li><a href="SaphirSchwarz/secondary-frame/chat-frame.html">Chat</a></li>
-</ul>
-<h2>Timer <small>320x110</small></h2>
-<ul>
-  <li><a href="SaphirSchwarz/secondary-frame/timer.html?time=10:00&amp;label=PAUSE">Timer 10:00</a></li>
-</ul>
-<h2>Alertes</h2>
-<ul>
-  <li><a href="SaphirSchwarz/secondary-frame/alert/newfollower.html">Follow</a></li>
-  <li><a href="SaphirSchwarz/secondary-frame/alert/sub.html">Sub</a></li>
-  <li><a href="SaphirSchwarz/secondary-frame/alert/gift.html">Gift</a></li>
-  <li><a href="SaphirSchwarz/secondary-frame/alert/donation.html">Donation</a></li>
-  <li><a href="SaphirSchwarz/secondary-frame/alert/live.html?demo=1">Alertes en direct (sub, gift, bits, raid) - demo</a></li>
-</ul>
-<h2>Bannieres</h2>
-<ul>
-  <li><a href="SaphirSchwarz/secondary-frame/banner/newfollower.html">Follow</a></li>
-  <li><a href="SaphirSchwarz/secondary-frame/banner/sub.html">Sub</a></li>
-  <li><a href="SaphirSchwarz/secondary-frame/banner/gift.html">Gift</a></li>
-  <li><a href="SaphirSchwarz/secondary-frame/banner/donation.html">Donation</a></li>
-</ul>
-</section>
-
-<section class="col">
-<h1>Elwe</h1>
-<h2>Preview <small>main-frame</small></h2>
-<a class="preview" href="Elwe/primary-frame/main-frame.html"><div class="stage" data-layers="[{&quot;src&quot;:&quot;Elwe/primary-frame/main-frame.html&quot;}]"></div></a>
-<h2>Frames <small>1920x1080</small></h2>
-<ul>
-  <li><a href="Elwe/primary-frame/main-frame.html">Main frame</a></li>
-  <li><a href="Elwe/primary-frame/full-frame.html">Fond plein (4 calques)</a></li>
-  <li><a href="Elwe/view-test/Start.html">Start (avant le live)</a></li>
-</ul>
-<h2>Calques du fond <small>1920x1080</small></h2>
-<ul>
-  <li><a href="Elwe/secondary-frame/fond/1-carte.html">1 - Carte</a></li>
-  <li><a href="Elwe/secondary-frame/fond/2-ciel.html">2 - Ciel</a></li>
-  <li><a href="Elwe/secondary-frame/fond/3-campagne.html">3 - Campagne</a></li>
-  <li><a href="Elwe/secondary-frame/fond/4-village.html">4 - Village</a></li>
-</ul>
-<h2>Evenements</h2>
-<ul>
-  <li><a href="Elwe/secondary-frame/event-gemmes.html">Gemmes</a></li>
-  <li><a href="Elwe/secondary-frame/quest-start-parchemin.html">Quete (parchemin)</a></li>
-  <li><a href="Elwe/secondary-frame/quest-start.html">Quete (futuriste)</a></li>
-</ul>
-</section>
-
-</div>
+<div id="filtres"></div>
+<div class="cols" id="cols"></div>
 <script>
-  // Les previews sont des scenes 1920x1080 reduites a la largeur de leur colonne. Une scene = des pages
-  // (calques) empilees, chacune a sa position : data-layers = [{src, x, y, w, h}] (defaut : plein cadre).
+  // La liste des pages n'est plus ecrite a la main ici : elle vient de manifest.json, genere par
+  // tools/build-manifest.js (voir npm run manifest dans tools/, et l'etape dans le workflow de deploy)
+  // en scannant user/<Nom>/{view-test,primary-frame,secondary-frame,elements}. Un fichier HTML ajoute
+  // dans un de ces dossiers apparait ici des que le manifest est regenere, sans toucher a cette page.
+  const ORDRE_UTILISATEURS = ['SaphirSchwarz', 'Elwe'];                 // ordre d'affichage des colonnes
+  const PARAMS_PAR_DEFAUT = {                                          // pages qui ont besoin d'une query par defaut pour ne pas s'afficher vides
+    'secondary-frame/timer.html': '?time=10:00&label=PAUSE',
+    'secondary-frame/alert/live.html': '?demo=1',
+  };
+  const TITRES_SECTION = { 'view-test': 'Scenes', 'primary-frame': 'Frames', 'elements': 'Elements' };
+  const TITRES_GROUPE = { '': 'Secondary', alert: 'Alertes', banner: 'Bannieres', fond: 'Calques du fond' };
+
+  const etiquette = chemin => {
+    const nom = chemin.split('/').pop().replace(/\.html$/, '');
+    return nom.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  };
+  const lienDefaut = (utilisateur, dossier, chemin) => utilisateur + '/' + dossier + '/' + chemin + (PARAMS_PAR_DEFAUT[dossier + '/' + chemin] || '');
+
+  // secondary-frame est regroupe par sous-dossier (alert/, banner/, fond/...) comme avant, au lieu
+  // d'une seule longue liste plate.
+  const grouperSecondaire = chemins => {
+    const groupes = {};
+    chemins.forEach(c => {
+      const i = c.lastIndexOf('/'), sous = i < 0 ? '' : c.slice(0, i);
+      (groupes[sous] = groupes[sous] || []).push(c);
+    });
+    return Object.keys(groupes).sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b))).map(sous => ({
+      titre: TITRES_GROUPE[sous] || etiquette(sous || 'secondary'),
+      chemins: groupes[sous]
+    }));
+  };
+
+  const creerListe = (utilisateur, dossier, chemins) => {
+    const ul = document.createElement('ul');
+    chemins.forEach(c => {
+      const li = document.createElement('li'), a = document.createElement('a');
+      a.href = lienDefaut(utilisateur, dossier, c);
+      a.dataset.cible = utilisateur + '/' + dossier + '/' + c;
+      a.textContent = etiquette(c);
+      li.appendChild(a); ul.appendChild(li);
+    });
+    return ul;
+  };
+
   const ajuste = () => document.querySelectorAll('.preview').forEach(p => {
     p.firstElementChild.style.transform = 'scale(' + p.clientWidth / 1920 + ')';
   });
-  const montrer = (stage, layers) => {
-    stage.replaceChildren(...layers.map(l => {
-      const f = document.createElement('iframe');
-      f.src = l.src;
-      Object.assign(f.style, { left: (l.x || 0) + 'px', top: (l.y || 0) + 'px', width: (l.w || 1920) + 'px', height: (l.h || 1080) + 'px' });
-      return f;
+
+  // Case a cocher par utilisateur (moins de surcharge visuelle quand on n'a besoin que d'une colonne) ;
+  // choix garde d'une visite a l'autre.
+  const CLE_FILTRES = 'overlay-filtres-caches';
+  const cachesAuDepart = new Set(JSON.parse(localStorage.getItem(CLE_FILTRES) || '[]'));
+
+  fetch('manifest.json').then(r => r.json()).then(manifest => {
+    const utilisateurs = [...ORDRE_UTILISATEURS.filter(n => manifest[n]), ...Object.keys(manifest).filter(n => !ORDRE_UTILISATEURS.includes(n))];
+    const cases = {};
+    const filtres = document.getElementById('filtres');
+    utilisateurs.forEach(utilisateur => {
+      const label = document.createElement('label'), case_ = document.createElement('input');
+      case_.type = 'checkbox'; case_.checked = !cachesAuDepart.has(utilisateur);
+      case_.addEventListener('change', () => {
+        document.querySelector('.col[data-utilisateur="' + utilisateur + '"]').classList.toggle('masque', !case_.checked);
+        localStorage.setItem(CLE_FILTRES, JSON.stringify(utilisateurs.filter(n => !cases[n].checked)));
+        ajuste();
+      });
+      cases[utilisateur] = case_;
+      label.append(case_, utilisateur);
+      filtres.appendChild(label);
+    });
+    const cols = document.getElementById('cols');
+    utilisateurs.forEach(utilisateur => {
+      const pages = manifest[utilisateur];
+      const section = document.createElement('section');
+      section.className = 'col' + (cachesAuDepart.has(utilisateur) ? ' masque' : '');
+      section.dataset.utilisateur = utilisateur;
+      section.innerHTML = '<h1>' + utilisateur + '</h1>';
+
+      const premiereCible = (pages['view-test'][0] || pages['primary-frame'][0]);
+      const dossierPremiere = pages['view-test'][0] ? 'view-test' : 'primary-frame';
+      const preview = document.createElement('a');
+      preview.className = 'preview';
+      const iframe = document.createElement('iframe');
+      if (premiereCible) { preview.href = lienDefaut(utilisateur, dossierPremiere, premiereCible); iframe.src = preview.href; }
+      preview.appendChild(iframe);
+      section.appendChild(preview);
+
+      if (pages['view-test'].length) {
+        section.insertAdjacentHTML('beforeend', '<h2>' + TITRES_SECTION['view-test'] + '</h2>');
+        section.appendChild(creerListe(utilisateur, 'view-test', pages['view-test']));
+      }
+      if (pages['primary-frame'].length) {
+        section.insertAdjacentHTML('beforeend', '<h2>' + TITRES_SECTION['primary-frame'] + ' <small>1920x1080</small></h2>');
+        section.appendChild(creerListe(utilisateur, 'primary-frame', pages['primary-frame']));
+      }
+      grouperSecondaire(pages['secondary-frame']).forEach(groupe => {
+        if (!groupe.chemins.length) return;
+        section.insertAdjacentHTML('beforeend', '<h2>' + groupe.titre + '</h2>');
+        section.appendChild(creerListe(utilisateur, 'secondary-frame', groupe.chemins));
+      });
+      if (pages['elements'].length) {
+        section.insertAdjacentHTML('beforeend', '<h2>' + TITRES_SECTION['elements'] + '</h2>');
+        section.appendChild(creerListe(utilisateur, 'elements', pages['elements']));
+      }
+
+      cols.appendChild(section);
+    });
+
+    ajuste();
+    // Un clic sur un lien de liste change la preview de sa colonne (plutot que d'y naviguer directement) ;
+    // la preview, elle, ouvre vraiment la page. ctrl/maj+clic sur un lien de liste l'ouvre quand meme.
+    document.querySelectorAll('.col li a').forEach(a => a.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      const p = a.closest('.col').querySelector('.preview');
+      p.href = a.href;
+      p.firstElementChild.src = a.href;
     }));
-  };
-  document.querySelectorAll('.stage').forEach(st => montrer(st, JSON.parse(st.dataset.layers)));
-  addEventListener('resize', ajuste); ajuste();
-  // Un clic sur un lien de liste change la preview de sa colonne (scene ou page seule) ; la preview, elle, ouvre la page.
-  document.querySelectorAll('.col li a').forEach(a => a.addEventListener('click', e => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // ctrl/maj+clic : ouvre quand meme la page
-    e.preventDefault();
-    const p = a.closest('.col').querySelector('.preview');
-    p.href = a.href;
-    montrer(p.firstElementChild, a.dataset.layers ? JSON.parse(a.dataset.layers) : [{ src: a.getAttribute('href') }]);
-  }));
+  });
+  addEventListener('resize', ajuste);
 </script>
 </body>
 </html>
