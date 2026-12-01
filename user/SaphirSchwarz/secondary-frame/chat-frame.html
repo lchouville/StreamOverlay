@@ -133,8 +133,7 @@
   // (body), pas sur #chat-rect, pour avoir cette marge a disposition. Repere 420x755 (taille de cette
   // source, voir plus haut). Meme regle de decembre que la neige qui tombe (?neige=0/1).
   (function () {
-    const neige = new URLSearchParams(location.search).get('neige');
-    if (neige === '0' || (neige !== '1' && new Date().getMonth() !== 11)) return;
+    if (!neigeActive()) return;
     const canvas = { w: 420, h: 755 };
     // Decalee de 24px de chaque cote (rayon des coins arrondis du cadre, voir .ring) : sinon le bord
     // droit du tas tranche sur la courbe du coin au lieu de la suivre, et le petit medaillon d'angle (ici

@@ -124,8 +124,7 @@
   // Neige comme sur les cadres jeu/cam/chat : tas en haut, stalactites en bas, decalees de 42px de
   // chaque cote pour rester sur la partie droite de la pastille (border-radius 38 = bouts arrondis).
   (function () {
-    const neige = new URLSearchParams(location.search).get('neige');
-    if (neige === '0' || (neige !== '1' && new Date().getMonth() !== 11)) return;
+    if (!neigeActive()) return;
     const canvas = { w: 320, h: 114 };
     spawnSnowDrift(document.body, 42, 20, 320 - 84, canvas);
     spawnStalactites(document.body, 42, 96, 320 - 84, canvas);

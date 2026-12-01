@@ -17,5 +17,12 @@
   <iframe src="../secondary-frame/banner/gift.html?user=ElweCelebrindal" style="left:770px; top:0px; width:320px; height:114px;" title="Banniere dernier gift sub"></iframe>
   <iframe src="../secondary-frame/banner/donation.html?user=Demo" style="left:1110px; top:0px; width:320px; height:114px;" title="Banniere dernier don"></iframe>
   <iframe src="../secondary-frame/alert/live.html?demo=1" style="left:410px; top:20px; width:700px; height:240px;" title="Alerte en direct"></iframe>
+<script>
+  // Transmet la query de cette page de demo (?theme=..., ?neige=0, etc.) a tous les iframes, pour
+  // pouvoir tester un reglage sur toute la scene sans l'ajouter a la main sur chaque source.
+  if (location.search) document.querySelectorAll('iframe').forEach(f => {
+    f.src += (f.src.includes('?') ? '&' : '?') + location.search.slice(1);
+  });
+</script>
 </body>
 </html>

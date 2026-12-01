@@ -12,5 +12,12 @@
 <body>
   <iframe src="../primary-frame/game-frame.html" style="left:0; top:0; width:1920px; height:1080px;" title="Jeu + cam"></iframe>
   <iframe src="../secondary-frame/chat-frame.html" style="left:1500px; top:325px; width:420px; height:755px;" title="Chat"></iframe>
+<script>
+  // Transmet la query de cette page de demo (?theme=..., ?neige=0, etc.) a tous les iframes, pour
+  // pouvoir tester un reglage sur toute la scene sans l'ajouter a la main sur chaque source.
+  if (location.search) document.querySelectorAll('iframe').forEach(f => {
+    f.src += (f.src.includes('?') ? '&' : '?') + location.search.slice(1);
+  });
+</script>
 </body>
 </html>

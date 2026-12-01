@@ -58,7 +58,12 @@
   </div>
 
 <script src="../elements/stars.js"></script>
+<script src="../elements/deco-constellations.js"></script>
 <script src="../elements/xmas-constellations.js"></script>
+<script src="../elements/halloween-constellations.js"></script>
+<script src="../elements/valentin-constellations.js"></script>
+<script src="../elements/paques-constellations.js"></script>
+<script src="../elements/nouvelan-constellations.js"></script>
 <script src="../elements/twitch-chat.js"></script>
 <script src="../elements/constellations.js"></script>
 <script src="../elements/motifs.js"></script>
@@ -67,6 +72,10 @@
   spawnShootingStars(document.getElementById('bg-stars'));
   spawnSnow(document.getElementById('bg-stars'), 50);
   spawnXmasConstellations(document.getElementById('bg-stars'));
+  spawnHalloweenConstellations(document.getElementById('bg-stars'));
+  spawnValentinConstellations(document.getElementById('bg-stars'));
+  spawnPaquesConstellations(document.getElementById('bg-stars'));
+  spawnNouvelAnConstellations(document.getElementById('bg-stars'));
   spawnSnowCadre(document.getElementById('bg-stars'), { x: 30, y: 195, w: 1440, h: 810 });
   // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, chat.
   Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 360, w: 420, h: 700 }] });
