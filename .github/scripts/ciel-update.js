@@ -6,7 +6,9 @@
 // l'auteur est celui donne par Twitch dans la ligne IRC, il ne peut pas etre usurpe. Sortie standard : un message de commit
 // si des commandes ont ete traitees, rien sinon.
 //
-// ciel.json : { "viewers": [ { "login": "alice", "nom": "Alice" }, ... ] }   (ordre d'arrivee = ordre dans la spirale)
+// ciel.json : { "viewers": [ { "login": "alice", "nom": "Alice" }, ... ], "dernier": { "follow": "...", "sub": "...", "gift": "..." } }
+//   dernier : dernier pseudo connu pour chaque banniere (follow/sub/gift), lu par elements/banniere.js. Pas touche par ce
+//   script (aucune commande ne le modifie) : a mettre a jour a la main sur la branche ciel-data en attendant mieux.
 // modo.json : { "droits": { "ciel": ["modo"], "modo": [] }, "roles": { "bob": "modo", "carl": "vip-ciel" } }
 //   roles  : pseudo -> role. Un role ne donne des droits que s'il figure dans `droits`.
 //   droits : commande -> roles autorises a l'utiliser avec une cible. Le streamer peut toujours tout faire.
@@ -74,7 +76,7 @@ async function main() {
 
   fs.mkdirSync(dossier, { recursive: true });
   // Un viewer par ligne : diffs lisibles, et pas de ligne de plusieurs Mo.
-  fs.writeFileSync(path.join(dossier, 'ciel.json'), '{"viewers":[\n' + ciel.viewers.map(v => JSON.stringify(v)).join(',\n') + '\n]}\n');
+  fs.writeFileSync(path.join(dossier, 'ciel.json'), '{"viewers":[\n' + ciel.viewers.map(v => JSON.stringify(v)).join(',\n') + '\n],"dernier":' + JSON.stringify(ciel.dernier) + '}\n');
   fs.writeFileSync(path.join(dossier, 'modo.json'), JSON.stringify({ droits: modo.droits, roles: modo.roles }, null, 1) + '\n');
   fs.writeFileSync(path.join(dossier, 'etat.json'), JSON.stringify({ dernier }) + '\n');
   console.log(faits.length ? faits.slice(0, 5).join(', ') + (faits.length > 5 ? ' (+' + (faits.length - 5) + ')' : '') : 'commandes sans effet');

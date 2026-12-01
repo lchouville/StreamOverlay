@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>SaphirSchwarz - Alertes en direct (demo)</title>
+<style>
+  /* Scene complete (jeu + cam + chat + alerte) : canvas de reference 1920x1080. */
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000; overflow: hidden; }
+  iframe { border: 0; display: block; position: absolute; }
+</style>
+</head>
+<body>
+  <iframe src="../primary-frame/game-frame.html" style="left:0; top:0; width:1920px; height:1080px;" title="Jeu + cam"></iframe>
+  <iframe src="../secondary-frame/chat-frame.html" style="left:1500px; top:325px; width:420px; height:755px;" title="Chat"></iframe>
+  <iframe src="../secondary-frame/banner/newfollower.html?user=LiLau361" style="left:90px; top:0px; width:320px; height:114px;" title="Banniere dernier follow"></iframe>
+  <iframe src="../secondary-frame/banner/sub.html?user=Auddalys" style="left:430px; top:0px; width:320px; height:114px;" title="Banniere dernier sub"></iframe>
+  <iframe src="../secondary-frame/banner/gift.html?user=ElweCelebrindal" style="left:770px; top:0px; width:320px; height:114px;" title="Banniere dernier gift sub"></iframe>
+  <iframe src="../secondary-frame/banner/donation.html?user=Demo" style="left:1110px; top:0px; width:320px; height:114px;" title="Banniere dernier don"></iframe>
+  <iframe src="../secondary-frame/alert/live.html?demo=1" style="left:410px; top:20px; width:700px; height:240px;" title="Alerte en direct"></iframe>
+</body>
+</html>

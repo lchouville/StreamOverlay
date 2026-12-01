@@ -115,6 +115,63 @@ html, body {
   100% { opacity: 0; translate: 420px 196px; }
 }
 
+/* ---------- neige de decembre (voir spawnSnow) ---------- */
+.snowflake {
+  position: absolute;
+  top: -10px;
+  background: #fff;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: snowfall linear infinite;
+}
+@keyframes snowfall {
+  from { transform: translate(0, 0); }
+  to { transform: translate(30px, 1090px); }
+}
+
+/* tas de neige (bas de l'ecran ou dessus d'un cadre) : s'entasse petit a petit depuis sa base,
+   au lieu d'apparaitre d'un coup. fill-box : l'ancrage suit la forme, peu importe ou elle est. */
+.snow-drift {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0);
+  animation: snow-pile 180s ease-out forwards;
+}
+@keyframes snow-pile {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+/* variante quand le tas pointe vers le bas (ex. haut du cadre chat, pas de place au-dessus) */
+.snow-drift-bas {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: snow-pile 180s ease-out forwards;
+}
+
+/* stalactites sous un cadre : s'allongent petit a petit depuis le haut */
+.icicle-grow {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: icicle-grow 150s ease-out forwards;
+}
+@keyframes icicle-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+/* variante quand la stalactite pousse vers le haut (ex. bas du cadre chat, pas de place en dessous) */
+.icicle-grow-haut {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0);
+  animation: icicle-grow 150s ease-out forwards;
+}
+
+/* ---------- decorations de Noel fixes (voir xmas-constellations.js) ---------- */
+.xmas-principal { animation: xmas-twinkle 4.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes xmas-twinkle { 0%, 100% { opacity: 0.55; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.08); } }
+
 /* ---------- constellations du chat (voir constellations.js) ---------- */
 .constellation {
   position: absolute; left: 0; top: 0; width: 170px; height: 124px;

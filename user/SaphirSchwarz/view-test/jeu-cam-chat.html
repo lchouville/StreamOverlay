@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>SaphirSchwarz - Jeu + cam + chat</title>
+<style>
+  /* Scene complete (jeu + cam + chat empiles) : canvas de reference 1920x1080. */
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000; overflow: hidden; }
+  iframe { border: 0; display: block; position: absolute; }
+</style>
+</head>
+<body>
+  <iframe src="../primary-frame/game-frame.html" style="left:0; top:0; width:1920px; height:1080px;" title="Jeu + cam"></iframe>
+  <iframe src="../secondary-frame/chat-frame.html" style="left:1500px; top:325px; width:420px; height:755px;" title="Chat"></iframe>
+</body>
+</html>

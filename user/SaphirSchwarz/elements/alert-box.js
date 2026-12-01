@@ -104,6 +104,22 @@ function alerteFollowDepuisBot(msg, bots, motif) {
   return null;
 }
 
+// Don annonce dans le chat par un bot (pas d'evenement Twitch natif pour un don) -> { user }, ou null.
+// Meme principe que alerteFollowDepuisBot : seuls les bots listes comptent, `motif` pour un message non reconnu.
+const _MOTIFS_DON = [
+  /^@?(\w{3,25})\s+(?:just\s+)?(?:donated|tipped|a fait un don|a donn[eé])/i,          // "X donated $5", "X a fait un don"
+  /(?:donation|don|tip)[^\w@]*(?:de |from |by )?@?(\w{3,25})/i                          // "Donation de X", "Tip from X"
+];
+function alerteDonDepuisBot(msg, bots, motif) {
+  if (!msg || !(bots || _BOTS_FOLLOW).includes(String(msg.login).toLowerCase()) || !/don|tip/i.test(msg.texte || '')) return null;
+  const texte = String(msg.texte).trim();
+  for (const m of (motif ? [motif] : _MOTIFS_DON)) {
+    const r = m.exec(texte);
+    if (r && r[1] && !_MOTS_VIDES.test(r[1])) return { type: 'donation', live: true, user: r[1] };
+  }
+  return null;
+}
+
 // Annonce du chat (USERNOTICE) -> alerte, ou null. ev = { type, login, nom, texte, tags }.
 function alerteDepuisEvenement(ev) {
   const t = ev.tags || {}, nom = ev.nom || ev.login || 'Anonyme';

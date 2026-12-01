@@ -23,11 +23,14 @@
   </div>
 
 <script src="../elements/stars.js"></script>
+<script src="../elements/xmas-constellations.js"></script>
 <script src="../elements/twitch-chat.js"></script>
 <script src="../elements/constellations.js"></script>
 <script>
   spawnStarField(document.getElementById('bg-stars'), 220);
   spawnShootingStars(document.getElementById('bg-stars'));
+  spawnSnow(document.getElementById('bg-stars'), 80);
+  spawnXmasConstellations(document.getElementById('bg-stars'));
   Constellations.init(document.getElementById('constellations'));
 </script>
 </body>
