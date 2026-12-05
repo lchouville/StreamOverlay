@@ -48,7 +48,7 @@
   let N = 0, logins = null, noms = null, couleurs = null, seeds = null, dirs = null, ang = null, esp = 1;   // logins === null : viewers factices ("v"+i)
   let bf = [0, 0, 1], br = [1, 0, 0], bu = [0, 1, 0], camX = 0, camY = 0, camZ = 0, F = 500, cMax = 0.999;
   let ordre, debut, ccx, ccy, ccz, crho, nCell = 0;                                         // index spatial (cases de meme aire)
-  let dejaVu = false, horloge = 0, scintille = false, sale = true, rapide = false, finRapide = 0, trouve = -1, anim = null;
+  let dejaVu = false, horloge = 0, scintille = false, sale = true, rapide = false, finRapide = 0, anim = null;
   const formes = new Map();
   // ---- hasard stable : tout derive de l'index (ou du pseudo) --------------------------------
   const mix = a => { a = Math.imul(a ^ a >>> 16, 2246822507); a = Math.imul(a ^ a >>> 13, 3266489909); return (a ^ a >>> 16) >>> 0; };
@@ -113,7 +113,7 @@
       dirs[3 * i] = x * k; dirs[3 * i + 1] = y * k; dirs[3 * i + 2] = w * k;
       ang[i] = ESP * 0.4 * (0.6 + 0.4 * alea(s, 3));                          // taille de la constellation sur la paroi (rayon 1)
     }
-    indexer(); ajuster(); if (!dejaVu) { accueil(); dejaVu = true; } trouve = -1; total(); vue();   // la vue ne bouge plus quand la liste se met a jour
+    indexer(); ajuster(); if (!dejaVu) { accueil(); dejaVu = true; } total(); vue();   // la vue ne bouge plus quand la liste se met a jour
   }
 
   // Index spatial : les points sont tous dans une petite calotte autour du pole, on les range donc dans une grille carree
@@ -267,21 +267,11 @@
       ctx.globalAlpha = 0.75; ctx.drawImage(halo(c), colores[j] - 7, colores[j + 1] - 7, 14, 14); ctx.globalAlpha = 1;
       ctx.fillStyle = c; ctx.fillRect(colores[j] - 1, colores[j + 1] - 1, 2, 2);
     }
-    // 3. constellation trouvee : cercle dore + pseudo
-    if (trouve >= 0) {
-      const dx = dirs[3 * trouve], dy = dirs[3 * trouve + 1], dz = dirs[3 * trouve + 2], vx = dx - camX, vy = dy - camY, vz = dz - camZ, d = Math.hypot(vx, vy, vz);
-      const zc = vx * fx + vy * fy + vz * fz;
-      if (d > 1e-7 && zc > 1e-6) {
-        const sx = ox + F * (vx * rx + vy * ry + vz * rz) / zc, sy = oy - F * (vx * ux + vy * uy + vz * uz) / zc, bw = F * ang[trouve] / zc;
-        ctx.beginPath(); ctx.arc(sx, sy, Math.max(14, bw * 0.75), 0, PI2); ctx.strokeStyle = '#f3e6b3'; ctx.lineWidth = 2; ctx.stroke();
-        if (bw < 90) nomSous(trouve, sx, sy + Math.max(14, bw * 0.75) - 14, 120);
-      }
-    }
   }
   let derniere = 0;
   (function boucle(t) {
     if (anim) {
-      const k = Math.min(1, (t - anim.t0) / 700), e = k * k * (3 - 2 * k), a = anim;
+      const k = Math.min(1, (t - anim.t0) / anim.duree), e = k * k * (3 - 2 * k), a = anim;
       camX = a.c0[0] + (a.c1[0] - a.c0[0]) * e; camY = a.c0[1] + (a.c1[1] - a.c0[1]) * e; camZ = a.c0[2] + (a.c1[2] - a.c0[2]) * e;
       const mixv = (p, q) => [0, 1, 2].map(i => p[i] + (q[i] - p[i]) * e);
       bf = unit(mixv(a.f0, a.f1)); br = unit(mixv(a.r0, a.r1)); const pr = dot(br, bf); br = unit([br[0] - bf[0] * pr, br[1] - bf[1] * pr, br[2] - bf[2] * pr]); bu = cross(bf, br); rapide = k < 1; if (k >= 1) anim = null; sale = true;
@@ -292,9 +282,9 @@
   })(performance.now());
 
   // ---- deplacement -----------------------------------------------------------------------
-  function aller(c, f) {                                                    // transition douce vers (camera, regard f, a l'horizontale)
+  function aller(c, f, duree = 700) {                                                    // transition douce vers (camera, regard f, a l'horizontale)
     const n = niveau(f);
-    anim = { t0: performance.now(), c0: [camX, camY, camZ], c1: c, f0: bf, r0: br, f1: n.f, r1: n.r };
+    anim = { t0: performance.now(), duree, c0: [camX, camY, camZ], c1: c, f0: bf, r0: br, f1: n.f, r1: n.r };
   }
   cv.addEventListener('wheel', e => {                                       // avancer / reculer vers le point vise
     e.preventDefault();
@@ -312,9 +302,10 @@
     prise = { x: e.clientX, y: e.clientY }; actif();
   });
   cv.addEventListener('pointerup', () => { prise = null; cv.classList.remove('drag'); });
-  cv.addEventListener('dblclick', () => { trouve = -1; aller(accueil(true), [0, 1, 0]); });   // retour a la vue d'accueil
+  cv.addEventListener('dblclick', () => { aller(accueil(true), [0, 1, 0]); });   // retour a la vue d'accueil
   addEventListener('resize', () => { ajuster(); vue(); });
 
+  const TAILLE = 150;                                                       // px : taille a l'ecran de la constellation visee
   // ---- recherche -------------------------------------------------------------------------
   function indexDe(texte) {
     const t = texte.trim().toLowerCase(); if (!t) return -1;
@@ -329,10 +320,36 @@
     e.preventDefault();
     const i = indexDe(document.getElementById('q').value);
     if (i < 0) { const m = document.getElementById('sous'); m.textContent = 'Aucune constellation trouvee.'; setTimeout(total, 3000); return; }
-    trouve = i;
-    const p = [dirs[3 * i], dirs[3 * i + 1], dirs[3 * i + 2]], D = borne(ang[i] * F / 260, 1 - cMax, 0.6);   // assez pres pour qu'elle fasse ~260 px
-    aller([p[0] * (1 - D), p[1] * (1 - D), p[2] * (1 - D)], p);
+    viser(i, TAILLE);
   });
+  // Amene la camera assez pres de la constellation i pour qu'elle fasse ~taille px.
+  function viser(i, taille, duree) {
+    const p = [dirs[3 * i], dirs[3 * i + 1], dirs[3 * i + 2]], D = borne(ang[i] * F / taille, 1 - cMax, 0.6);
+    aller([p[0] * (1 - D), p[1] * (1 - D), p[2] * (1 - D)], p, duree);
+  }
+
+  // ?auto (scenes de debut / fin) : la camera visite les constellations au hasard, toutes une fois avant de recommencer
+  // (les nouveaux inscrits entrent au tour suivant), sans barre de recherche.
+  if (params.has('auto')) {
+    document.getElementById('chercher').style.display = 'none';
+    const TRAJET = 6000;   // ms ; sans pause, le lissage de la transition accelere au depart et ralentit sur la cible
+    let sac = [], vu = null;
+    const suivante = () => {
+      if (N) {
+        if (!sac.length) {
+          sac = Array.from({ length: N }, (_, i) => loginDe(i));
+          for (let i = sac.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sac[i], sac[j]] = [sac[j], sac[i]]; }
+          if (sac.length > 1 && sac[sac.length - 1] === vu) sac.unshift(sac.pop());   // pas deux fois de suite entre deux tours
+        }
+        vu = sac.pop();
+        const i = logins ? logins.indexOf(vu) : +vu.slice(1);
+        if (i < 0) return suivante();                                        // retiree du ciel depuis le tirage
+        viser(i, TAILLE, TRAJET);
+      }
+      setTimeout(suivante, N ? TRAJET : 1000);
+    };
+    setTimeout(suivante, 3000);
+  }
 
   // ---- donnees ---------------------------------------------------------------------------
   const n = parseInt(params.get('n'), 10);

@@ -3,35 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <title>Saphirshwartz - Fond Plein (Start/End)</title>
-<link rel="stylesheet" href="../elements/theme.css">
 <style>
-  /* Canvas de reference : 1920x1080. A utiliser pour les scenes "Starting Soon" / "Stream Ending"
-     ou il n'y a pas de capture de jeu : le fond etoile couvre TOUT le canvas, sans trou. */
-  body { width: 1920px; height: 1080px; position: relative; }
-
-  #bg-layer {
-    position: absolute;
-    inset: 0;
-  }
+  /* Scenes "Starting Soon" / "Stream Ending" : le ciel des viewers plein ecran, canvas de reference 1920x1080. */
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #05081a; overflow: hidden; }
+  iframe { border: 0; display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
-
-  <div id="bg-layer" class="bg-night">
-    <div class="star-field" id="bg-stars"></div>
-    <div id="constellations"></div>
-  </div>
-
-<script src="../elements/stars.js"></script>
-<script src="../elements/xmas-constellations.js"></script>
-<script src="../elements/twitch-chat.js"></script>
-<script src="../elements/constellations.js"></script>
-<script>
-  spawnStarField(document.getElementById('bg-stars'), 220);
-  spawnShootingStars(document.getElementById('bg-stars'));
-  spawnSnow(document.getElementById('bg-stars'), 80);
-  spawnXmasConstellations(document.getElementById('bg-stars'));
-  Constellations.init(document.getElementById('constellations'));
-</script>
+  <iframe src="../ciel.html?auto=1" title="Ciel des viewers"></iframe>
 </body>
 </html>
