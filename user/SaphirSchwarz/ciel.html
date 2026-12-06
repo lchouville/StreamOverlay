@@ -342,15 +342,15 @@
   function viser(i, taille) { const o = pose(i, taille); aller(o.c, o.p); }
   function suivre(i, taille) {                                              // nouvelle cible du tour : la camera ralentit sans s'arreter et tourne en continu
     const o = pose(i, taille), n = niveau(o.p), but = [...o.c, ...n.f, ...n.r];
-    if (!suivi) { const x = [camX, camY, camZ, ...bf, ...br]; suivi = { t: performance.now(), x, m: [...x], v1: Array(9).fill(0), v2: Array(9).fill(0), but }; anim = null; return; }
+    if (!suivi) { const x = [camX, camY, camZ, ...bf, ...br]; suivi = { t: performance.now(), fin: o.c, x, m: [...x], v1: Array(9).fill(0), v2: Array(9).fill(0), but }; anim = null; return; }
     // effet balai : un point de passage decale sur le cote (alternativement gauche / droite), la camera balaie en arc avant de se poser
-    const d = [0, 1, 2].map(k => o.c[k] - camX), L = Math.hypot(...d), q = cross(d, bf), ql = Math.hypot(...q);
-    if (L < 1e-4 || ql < 1e-6) { suivi.but = but; return; }
+    const d = [0, 1, 2].map(k => o.c[k] - suivi.fin[k]), L = Math.hypot(...d), q = cross(d, bf), ql = Math.hypot(...q);
+    if (L < 1e-9 || ql < 1e-9 * L) { suivi.but = but; suivi.fin = o.c; return; }
     cote = -cote;
-    let mid = [0, 1, 2].map(k => (o.c[k] + [camX, camY, camZ][k]) / 2 + cote * 0.45 * L * q[k] / ql); const ml = Math.hypot(...mid); if (ml > cMax) mid = mid.map(v => v * cMax / ml);
+    let mid = [0, 1, 2].map(k => (o.c[k] + suivi.fin[k]) / 2 + cote * 0.45 * L * q[k] / ql); const ml = Math.hypot(...mid); if (ml > cMax) mid = mid.map(v => v * cMax / ml);
     const fm = niveau(unit([0, 1, 2].map(k => bf[k] + o.p[k])));
     suivi.but = [...mid, ...fm.f, ...fm.r];
-    clearTimeout(suivi.tm); suivi.tm = setTimeout(() => { if (suivi) suivi.but = but; }, TRAJET / 2);
+    suivi.fin = o.c; clearTimeout(suivi.tm); suivi.tm = setTimeout(() => { if (suivi) suivi.but = but; }, TRAJET / 2);
   }
 
   // ?auto (scenes de debut / fin) : la camera visite de proche en proche la constellation non vue la plus proche, sans
