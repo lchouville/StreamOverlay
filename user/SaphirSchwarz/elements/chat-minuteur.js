@@ -27,7 +27,15 @@ var ChatMinuteur = (function () {
   return {
     lancer: lancer,
     depuisMessage: function (msg, conteneur) {
-      var a = typeof alerteRecompenseDepuisBot === 'function' && alerteRecompenseDepuisBot(msg);
+      // !timer <temps><s|m> (ex. !timer 90s, !timer 5m) : reserve aux modos et au streamer, 3 h maximum.
+      var c = /^!timer\s+(\d+(?:[.,]\d+)?)\s*(s|m)\b/i.exec(msg.texte || '');
+      if (c) {
+        if (!msg.mod && !msg.streamer) return;
+        var ms = Math.min(parseFloat(c[1].replace(',', '.')) * (c[2].toLowerCase() === 'm' ? 60000 : 1000), 10800000), f2 = (msg.ts || Date.now()) + ms;
+        if (ms >= 1000 && f2 > Date.now()) lancer('Minuteur', f2, conteneur);
+        return;
+      }
+      var a =typeof alerteRecompenseDepuisBot === 'function' && alerteRecompenseDepuisBot(msg);
       if (!a || !a.duree) return;
       var f = (msg.ts || Date.now()) + a.duree;
       if (f > Date.now()) lancer(a.reward, f, conteneur);
