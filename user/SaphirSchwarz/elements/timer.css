@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 16px;
-  background: linear-gradient(160deg, var(--navy-light) 0%, var(--navy-deep) 100%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--navy-light) var(--timer-opacity, 40%), transparent) 0%, color-mix(in srgb, var(--navy-deep) var(--timer-opacity, 40%), transparent) 100%);
   overflow: hidden;
 }
 
@@ -68,3 +68,6 @@
 /* la source du timer fait exactement 320x110 : le liseré reste a l'interieur */
 .timer-box .ring-outer { outline: none; }
 .timer-box .ring-outer::before { inset: 0; }
+
+/* etoiles attenuees pour laisser voir derriere */
+.timer-box .star-field { opacity: 0.35; }
