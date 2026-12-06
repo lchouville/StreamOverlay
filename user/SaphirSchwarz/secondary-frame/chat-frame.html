@@ -68,6 +68,15 @@
     white-space: nowrap;
   }
 
+  /* Minuteur de recompense (voir chat-minuteur.js) : pastille a cheval sur le bord haut du cadre, dans la marge transparente. */
+  #chat-minuteur { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); z-index: 4; display: flex; align-items: center; gap: 10px;
+    max-width: 380px; padding: 5px 16px; border: 1px solid var(--gold); border-radius: 16px; white-space: nowrap; font-family: 'Cinzel', serif;
+    background: linear-gradient(180deg, var(--navy-light), var(--navy-deep)); box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 8px rgba(106, 63, 224, 0.4); }
+  #chat-minuteur .i { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); overflow: hidden; text-overflow: ellipsis; }
+  #chat-minuteur .t { font-size: 20px; font-weight: 700; letter-spacing: 0.06em; color: var(--text-cream); font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(106, 63, 224, 0.7); }
+  #chat-minuteur.fini .t { color: var(--gold-bright); animation: minuteur-fin 0.8s ease-in-out infinite; }
+  @keyframes minuteur-fin { 50% { opacity: 0.25; } }
+
   /* Messages : empiles depuis le bas, les plus anciens s'effacent en haut. */
   #chat-inner { display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 14px 24px; box-sizing: border-box;
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%); mask-image: linear-gradient(180deg, transparent 0, #000 12%); }
@@ -122,6 +131,8 @@
 
 <script src="../elements/stars.js"></script>
 <script src="../elements/twitch-chat.js"></script>
+<script src="../elements/alert-box.js"></script>
+<script src="../elements/chat-minuteur.js"></script>
 <script src="../elements/constellations.js"></script>
 <script src="../elements/ciel-regles.js"></script>
 <script src="../elements/ciel-commandes.js"></script>
@@ -169,6 +180,7 @@
       return lire('https://api.ivr.fi/v2/twitch/badges/global').then(function () { return lire('https://api.ivr.fi/v2/twitch/badges/channel?login=' + encodeURIComponent(chaine)); });
     }
     function ajouter(msg) {
+      ChatMinuteur.depuisMessage(msg, document.getElementById('chat-rect'));   // recompense de points avec duree : lance le minuteur
       if (bots.indexOf(msg.login) >= 0 || msg.texte.charAt(0) === '!') return;
       // emotes : "id:0-4,8-12/id2:6-7" (indices en caracteres Unicode, pas en unites UTF-16)
       const car = Array.from(msg.texte), places = [];
@@ -214,6 +226,9 @@
     }
     // Historique d'abord (messages deja envoyes avant l'ouverture), puis le direct.
     chargerBadges().then(function () { return ecouterChatTwitch.historique(chaine, ajouter); }).then(function () { ecouterChatTwitch(chaine, ajouter); });
+    // Test du minuteur : ?minuteur=<minutes>
+    const mn = parseFloat(new URLSearchParams(location.search).get('minuteur'));
+    if (mn > 0) ChatMinuteur.lancer('Stop au mots parasite', Date.now() + mn * 60000, document.getElementById('chat-rect'));
     // Test sans chat : ?test=1
     if (new URLSearchParams(location.search).get('test')) {
       ['Alice', 'Bob', 'Carole'].forEach(function (n, k) {

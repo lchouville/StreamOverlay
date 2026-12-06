@@ -7,6 +7,8 @@ const ALERT_ICONS = {
   resub:       '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5" fill="#f3e6b3" fill-opacity=".25"/><ellipse cx="12" cy="12" rx="10.500" ry="3.500" transform="rotate(-20 12 12)"/></svg>',
   cheer:       '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M15 9l4-1.500 1.500 4-1.500 4-4 1.500-4-1.500-1.500-4 1.500-4z" fill="#f3e6b3" fill-opacity=".25"/><path d="M9.500 10L2 3M8.500 14L2 12M11 16.500L5 21"/></svg>',
   raid:        '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c3.500 3 5 7 4 12h-8c-1-5 .5-9 4-12z"/><circle cx="12" cy="9" r="1.700"/><path d="M8 12l-3 4 3 .5M16 12l3 4-3 .5M10.500 18c0 1.500.500 3 1.500 4 1-1 1.500-2.500 1.500-4"/></svg>',
+  streak:      '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 3.500-3 5.500-3 9.500a3 3 0 0 0 6 0c0-1-.4-1.800-1-2.500 3.200 1.500 5 4 5 7a7 7 0 0 1-14 0c0-6 5-8 7-14z" fill="#f3e6b3" fill-opacity=".25"/></svg>',
+  points:      '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 7-8 13L4 9z" fill="#f3e6b3" fill-opacity=".25"/><path d="M4 9h16M9 9l3-7 3 7M9 9l3 13 3-13"/></svg>',
   donation:    '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1-3 2.3c0 3 6 1.4 6 4.3 0 1.4-1.3 2.4-3 2.4s-3-1-3-2.4" stroke-linecap="round"/></svg>'
 };
 
@@ -18,6 +20,8 @@ const ALERT_KINDS = {
   resub:       { label: 'Resub',            detail: a => (a.months ? a.months + ' mois' : 'Merci') + (a.message ? ' - ' + a.message : ' de fidelite !') },
   cheer:       { label: 'Bits',             detail: a => a.amount + ' bits' + (a.message ? ' - ' + a.message : '') },
   raid:        { label: 'Raid',             detail: a => a.amount + ' viewers arrivent !' },
+  streak:      { label: 'Serie de visionnage', detail: a => a.amount + ' visionnages de suite' + (a.points ? ' - +' + a.points + ' points' : '') },
+  points:      { label: 'Points de chaine', detail: a => (a.reward || 'Recompense') + (a.amount ? ' - ' + a.amount + ' pts' : '') },
   donation:    { label: 'Don',              detail: () => 'Merci pour ta generosite !' }
 };
 
@@ -29,6 +33,8 @@ const ALERT_DEMO = {
   resub:       { type: 'resub', user: 'StarGazer', months: 7, message: 'Toujours la !', live: true },
   cheer:       { type: 'cheer', user: 'StarGazer', amount: 500, message: 'Cheer500', live: true },
   raid:        { type: 'raid', user: 'Yuuki', amount: 42, live: true },
+  streak:      { type: 'streak', user: 'StarGazer', amount: 60, points: 450, live: true },
+  points:      { type: 'points', user: 'StarGazer', reward: 'Stop au mots parasite', amount: 5000, live: true },
   donation:    { type: 'donation', user: 'StarGazer', amount: 10, message: 'Merci pour le live !' }
 };
 
@@ -90,6 +96,7 @@ function suivreFollows(chaine, onFollow, ms) {
 const _BOTS_FOLLOW = ['streamelements', 'streamlabs', 'fossabot', 'nightbot', 'moobot', 'wizebot'];
 const _MOTS_VIDES = /^(for|the|to|you|and|pour|le|la|les|un|une|merci|thanks|thank|follow|following|followed|suivre|suivi|nouveau|new|just|vient)$/i;
 const _MOTIFS_FOLLOW = [
+  /FOLLOW\(S\)[^\w@]*@?(\w{3,25})/i,                                         // Wizebot : "Nouveau FOLLOW(S) X, BIENVENUE ! (n followers)"
   /^@?(\w{3,25})\s+(?:vient de|just|has|is now|a )/i,                         // "X vient de follow", "X just followed"
   /(?:following|follow|followed|suivre|suivi)[^\w@]*@?(\w{3,25})\s*[!.]*\s*$/i,   // "Thanks for following, X!"
   /(?:merci|thanks|bienvenue|welcome)[, ]+(?:a |à |to )?@?(\w{3,25})/i            // "Merci X", "Welcome X"
@@ -102,6 +109,18 @@ function alerteFollowDepuisBot(msg, bots, motif) {
     if (r && r[1] && !_MOTS_VIDES.test(r[1])) return { type: 'follow', live: true, user: r[1] };
   }
   return null;
+}
+
+// Recompense de points de chaine annoncee par un bot (Wizebot : 'X a active "Recompense" pour 5000') -> alerte, ou null.
+// Les points de chaine n'arrivent pas dans le chat Twitch sans jeton : on lit l'annonce du bot. `motif` : 1er groupe = pseudo, 2e = recompense, 3e = cout.
+const _MOTIF_POINTS = /^\W*(?:ACTION\s+)?@?(\w{3,25}) a activ[eé] [«"“]\s*(.+?)\s*[»"”] pour ([\d\s\u202f.,]+)/i;
+function alerteRecompenseDepuisBot(msg, bots, motif) {
+  if (!msg || !(bots || _BOTS_FOLLOW).includes(String(msg.login).toLowerCase())) return null;
+  const texte = String(msg.texte || '').trim(), r = (motif || _MOTIF_POINTS).exec(texte);
+  if (!r) return null;
+  // Duree facultative ecrite dans le message ("... (10 min)" dans le nom de la recompense, ou "pendant 10 minutes") : lance le minuteur du chat.
+  const d = /(\d+)\s*min/i.exec(texte), reward = String(r[2]).replace(/\s*[(\[]?\s*(?:pendant\s+)?\d+\s*min\w*\s*[)\]]?/i, '').trim();
+  return { type: 'points', live: true, user: r[1], reward: reward.slice(0, 30), amount: parseInt(String(r[3]).replace(/\D/g, ''), 10) || 0, duree: d ? Math.min(+d[1], 180) * 60000 : 0 };
 }
 
 // Don annonce dans le chat par un bot (pas d'evenement Twitch natif pour un don) -> { user }, ou null.
@@ -133,6 +152,9 @@ function alerteDepuisEvenement(ev) {
     case 'anonsubgift': return { type: 'gift', live: true, user: 'Anonyme', recipient: t['msg-param-recipient-display-name'] || '', amount: 1 };
     case 'anonsubmysterygift': return { type: 'gift', live: true, user: 'Anonyme', amount: parseInt(t['msg-param-mass-gift-count'], 10) || 1 };
     case 'raid':   return { type: 'raid', live: true, user: t['msg-param-displayName'] || nom, amount: parseInt(t['msg-param-viewerCount'], 10) || 0 };
+    case 'viewermilestone':                                                   // serie de visionnage (watch streak) atteinte
+      if (t['msg-param-category'] !== 'watch-streak') return null;
+      return { type: 'streak', live: true, user: nom, amount: parseInt(t['msg-param-value'], 10) || 0, points: parseInt(t['msg-param-copoReward'], 10) || 0 };
     default: return null;
   }
 }
@@ -162,6 +184,9 @@ function _alertArrivee(stage, a) {
       return 700 + n * 100;
     }
     case 'follow': _alertComete(stage, { dx: -240, dy: 20, tail: 160, size: 5, color: '#e8f4ff', dur: 0.8 }); return 800;   // etoile filante rasante
+    case 'streak': _alertComete(stage, { dx: 250, dy: 120, tail: 200, size: 6, color: '#ffc46b', dur: 1 });          // comete doree montante : la flamme de la serie
+                   _alertComete(stage, { dx: 210, dy: 150, tail: 120, size: 3, color: '#f3e6b3', dur: 1, delay: 0.1 }); return 1000;
+    case 'points': _alertComete(stage, { dx: -240, dy: 140, tail: 170, size: 6, color: '#b9a2ff', dur: 0.9 }); return 900;       // comete violette montante
     case 'cheer': _alertComete(stage, { dx: -250, dy: -190, tail: 150, size: 16, color: '#ff8a3d', dur: 0.8 }); return 800;   // meteorite
     case 'raid': {                                            // flotte de cometes venues de partout
       for (let i = 0; i < 9; i++) { const ang = i / 9 * Math.PI * 2 + alea(0.4), r = 300; _alertComete(stage, { dx: Math.cos(ang) * r, dy: Math.sin(ang) * r, tail: 120, size: 5, color: i % 2 ? '#f3e6b3' : '#b9a2ff', delay: i * 0.08, dur: 0.8 }); }
