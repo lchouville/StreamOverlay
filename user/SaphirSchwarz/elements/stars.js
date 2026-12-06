@@ -29,10 +29,21 @@ function spawnShootingStars(container) {
   setTimeout(tir, 4000);
 }
 
-// Neige : flocons qui tombent, actifs seulement en decembre (desactivable avec ?neige=0, forcable avec ?neige=1).
-function spawnSnow(container, count) {
+// Neige active seulement en decembre (desactivable avec ?neige=0, forcable avec ?neige=1). ?theme=<nom>
+// (voir deco-constellations.js) est prioritaire : la neige ne suit alors que ce forçage ('noel' = oui,
+// tout autre theme = non), pour tester un autre theme hors decembre sans neige qui traine.
+function neigeActive() {
+  const t = new URLSearchParams(location.search).get('theme');
+  if (t) return t === 'noel';
   const neige = new URLSearchParams(location.search).get('neige');
-  if (neige === '0' || (neige !== '1' && new Date().getMonth() !== 11)) return;
+  if (neige === '0') return false;
+  if (neige === '1') return true;
+  return new Date().getMonth() === 11;
+}
+
+// Neige : flocons qui tombent.
+function spawnSnow(container, count) {
+  if (!neigeActive()) return;
   for (let i = 0; i < count; i++) {
     const flake = document.createElement('div');
     flake.className = 'snowflake';
@@ -85,8 +96,7 @@ function spawnSnowDrift(container, x, y, largeur, canvas, descend) {
 // spawnSnowDrift). Meme regle de decembre que spawnSnow (?neige=0/1).
 function spawnSnowCadre(container, rect, canvas) {
   canvas = canvas || { w: 1920, h: 1080 };
-  const neige = new URLSearchParams(location.search).get('neige');
-  if (neige === '0' || (neige !== '1' && new Date().getMonth() !== 11)) return;
+  if (!neigeActive()) return;
   spawnSnowDrift(container, rect.x, rect.y, rect.w, canvas);
   spawnStalactites(container, rect.x, rect.y + rect.h, rect.w, canvas);
 }
