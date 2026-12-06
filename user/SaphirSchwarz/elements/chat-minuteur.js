@@ -15,30 +15,34 @@ var ChatMinuteur = (function () {
     el.classList.toggle('fini', reste <= 0);
     el.querySelector('.t').textContent = fmt(reste);
   }
-  function lancer(intitule, finMs, conteneur) {
+  function lancer(intitule, finMs, conteneur, auteur) {
     arreter();
     el = document.createElement('div');
     el.id = 'chat-minuteur';
-    el.innerHTML = '<span class="i"></span><span class="t"></span>';
+    el.innerHTML = '<span class="i"></span><span class="t"></span><span class="n"></span>';
     el.querySelector('.i').textContent = intitule || 'Minuteur';
+    el.querySelector('.n').textContent = auteur ? 'par ' + auteur : '';
     (conteneur || document.body).appendChild(el);
     fin = finMs; tick(); timer = setInterval(tick, 250);
+    // Chiffres de Cinzel non tabulaires (un 1 est bien plus etroit) : largeur fixe pour que la pastille ne bouge pas (3 chiffres au-dela de 99 min).
+    if (finMs - Date.now() >= 5999000) el.querySelector('.t').style.minWidth = '78px';
   }
   return {
     lancer: lancer,
     depuisMessage: function (msg, conteneur) {
-      // !timer <temps><s|m> (ex. !timer 90s, !timer 5m) : reserve aux modos et au streamer, 3 h maximum.
-      var c = /^!timer\s+(\d+(?:[.,]\d+)?)\s*(s|m)\b/i.exec(msg.texte || '');
+      // !timer <temps><s|m> [intitule] (ex. !timer 90s, !timer 5m Pause cafe) : reserve aux modos et au streamer, 3 h maximum.
+      // Le texte apres la duree devient l'intitule ; unites : s / sec..., m / min...
+      var c = /^!timer\s+(\d+(?:[.,]\d+)?)\s*(s|sec\w*|m|min\w*)\b\s*(.*)$/i.exec(msg.texte || '');
       if (c) {
         if (!msg.mod && !msg.streamer) return;
-        var ms = Math.min(parseFloat(c[1].replace(',', '.')) * (c[2].toLowerCase() === 'm' ? 60000 : 1000), 10800000), f2 = (msg.ts || Date.now()) + ms;
-        if (ms >= 1000 && f2 > Date.now()) lancer('Minuteur', f2, conteneur);
+        var ms = Math.min(parseFloat(c[1].replace(',', '.')) * (c[2].toLowerCase().charAt(0) === 'm' ? 60000 : 1000), 10800000), f2 = (msg.ts || Date.now()) + ms;
+        if (ms >= 1000 && f2 > Date.now()) lancer(c[3].trim().slice(0, 40) || 'Minuteur', f2, conteneur, msg.nom || msg.login);
         return;
       }
       var a =typeof alerteRecompenseDepuisBot === 'function' && alerteRecompenseDepuisBot(msg);
       if (!a || !a.duree) return;
       var f = (msg.ts || Date.now()) + a.duree;
-      if (f > Date.now()) lancer(a.reward, f, conteneur);
+      if (f > Date.now()) lancer(a.reward, f, conteneur, a.user);
     }
   };
 })();

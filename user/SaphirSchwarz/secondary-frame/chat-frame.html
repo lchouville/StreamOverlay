@@ -68,12 +68,14 @@
     white-space: nowrap;
   }
 
-  /* Minuteur de recompense (voir chat-minuteur.js) : pastille a cheval sur le bord haut du cadre, dans la marge transparente. */
-  #chat-minuteur { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); z-index: 4; display: flex; align-items: center; gap: 10px;
-    max-width: 380px; padding: 5px 16px; border: 1px solid var(--gold); border-radius: 16px; white-space: nowrap; font-family: 'Cinzel', serif;
+  /* Minuteur de recompense (voir chat-minuteur.js) : pastille posee sous les liseres du haut du cadre, sur le panneau de chat. */
+  #chat-minuteur { position: absolute; top: 21px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 150px; box-sizing: border-box; text-align: center;
+    max-width: 380px; padding: 5px 18px 6px; border: 1px solid var(--gold); border-radius: 16px; white-space: nowrap; font-family: 'Cinzel', serif;
     background: linear-gradient(180deg, var(--navy-light), var(--navy-deep)); box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 8px rgba(106, 63, 224, 0.4); }
-  #chat-minuteur .i { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); overflow: hidden; text-overflow: ellipsis; }
-  #chat-minuteur .t { font-size: 20px; font-weight: 700; letter-spacing: 0.06em; color: var(--text-cream); font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(106, 63, 224, 0.7); }
+  #chat-minuteur .i { max-width: 100%; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); overflow: hidden; text-overflow: ellipsis; }
+  #chat-minuteur .t { min-width: 52px; text-align: center; line-height: 1.1; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; color: var(--text-cream); font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(106, 63, 224, 0.7); }
+  #chat-minuteur .n { max-width: 100%; font-size: 11px; letter-spacing: 0.06em; color: var(--gold); opacity: 0.9; overflow: hidden; text-overflow: ellipsis; }
+  #chat-minuteur .n:empty { display: none; }
   #chat-minuteur.fini .t { color: var(--gold-bright); animation: minuteur-fin 0.8s ease-in-out infinite; }
   @keyframes minuteur-fin { 50% { opacity: 0.25; } }
 
@@ -228,7 +230,7 @@
     chargerBadges().then(function () { return ecouterChatTwitch.historique(chaine, ajouter); }).then(function () { ecouterChatTwitch(chaine, ajouter); });
     // Test du minuteur : ?minuteur=<minutes>
     const mn = parseFloat(new URLSearchParams(location.search).get('minuteur'));
-    if (mn > 0) ChatMinuteur.lancer('Stop au mots parasite', Date.now() + mn * 60000, document.getElementById('chat-rect'));
+    if (mn > 0) ChatMinuteur.lancer('Stop au mots parasite', Date.now() + mn * 60000, document.getElementById('chat-rect'), 'ElweCelebrindal');
     // Test sans chat : ?test=1
     if (new URLSearchParams(location.search).get('test')) {
       ['Alice', 'Bob', 'Carole'].forEach(function (n, k) {
