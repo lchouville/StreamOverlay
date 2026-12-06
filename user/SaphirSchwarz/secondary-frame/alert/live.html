@@ -7,12 +7,12 @@
 <link rel="stylesheet" href="../../elements/alert-box.css">
 <style>
   /* Source navigateur OBS de 700x240 (la box de 350x80 est au centre, le reste sert a l'arrivee des cometes). Elle ecoute le chat Twitch et joue, une par une, une alerte pour :
-     sub, resub, gift sub (et lots), bits, raid. Les follows ne passent pas par le chat : on surveille le compteur de followers
+     sub, resub, gift sub (et lots), bits, raid, serie de visionnage. Les follows ne passent pas par le chat : on surveille le compteur de followers
      (GraphQL interne de Twitch, sans jeton, non documente) ; ?follows=0 les desactive. Le pseudo vient de l'annonce d'un bot
      dans le chat (StreamElements, Streamlabs, Fossabot, Nightbot, Moobot, Wizebot) ; ?bots=a,b autres bots ;
      ?motif=regexp si le message du bot n'est pas reconnu (le 1er groupe est le pseudo).
      ?chaine=... autre chaine ; ?ms=... duree d'affichage (defaut 6000) ;
-     Tests sans chat : ?demo=1 (toutes les alertes en boucle) ou ?test=follow|sub|resub|gift|cheer|raid (une seule, en boucle). */
+     Tests sans chat : ?demo=1 (toutes les alertes en boucle) ou ?test=follow|sub|resub|gift|cheer|raid|streak|points (une seule, en boucle). */
   body { width: 700px; height: 240px; }
   #stage { position: absolute; inset: 0; }
 </style>
@@ -28,7 +28,7 @@
   const push = createAlertQueue(stage);
 
   // Alertes de test : boucle sur les modeles d'ALERT_DEMO (gift en version "live" avec un destinataire).
-  const MODELES = { follow: { type: 'follow', live: true, user: '' }, sub: ALERT_DEMO.sub, resub: ALERT_DEMO.resub, cheer: ALERT_DEMO.cheer, raid: ALERT_DEMO.raid,
+  const MODELES = { follow: { type: 'follow', live: true, user: '' }, sub: ALERT_DEMO.sub, resub: ALERT_DEMO.resub, cheer: ALERT_DEMO.cheer, raid: ALERT_DEMO.raid, streak: ALERT_DEMO.streak, points: ALERT_DEMO.points,
                     gift: { type: 'gift', live: true, user: 'Tiwi64', recipient: 'Yuuki', amount: 1 } };
   const test = params.get('test'), demo = params.has('demo');
   if (demo || test) {
@@ -49,7 +49,7 @@
     });
     // En direct : messages (bits, follows annonces par un bot) et annonces (subs, resubs, gifts, raids) du chat.
     ecouterChatTwitch(params.get('chaine') || 'saphirschwarz',
-      msg => { const f = alerteFollowDepuisBot(msg, bots, motif); if (f) { annonces.push(Date.now()); push(f); } else push(alerteDepuisMessage(msg)); },
+      msg => { const f = alerteFollowDepuisBot(msg, bots, motif); if (f) { annonces.push(Date.now()); push(f); } else { const p = alerteRecompenseDepuisBot(msg, bots); push(p || alerteDepuisMessage(msg)); } },
       ev => push(alerteDepuisEvenement(ev)));
   }
 </script>
