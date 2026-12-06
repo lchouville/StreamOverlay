@@ -21,7 +21,7 @@ const ALERT_KINDS = {
   cheer:       { label: 'Bits',             detail: a => a.amount + ' bits' + (a.message ? ' - ' + a.message : '') },
   raid:        { label: 'Raid',             detail: a => a.amount + ' viewers arrivent !' },
   streak:      { label: 'Serie de visionnage', detail: a => a.amount + ' visionnages de suite' + (a.points ? ' - +' + a.points + ' points' : '') },
-  points:      { label: 'Points de chaine', detail: a => (a.reward || 'Recompense') + (a.amount ? ' - ' + a.amount + ' pts' : '') },
+  points:      { label: 'Points de chaine', detail: a => (a.reward || 'Recompense') + (a.amount ? ' - ' + a.amount + ' saphirs' : '') },
   donation:    { label: 'Don',              detail: () => 'Merci pour ta generosite !' }
 };
 
@@ -113,10 +113,16 @@ function alerteFollowDepuisBot(msg, bots, motif) {
 
 // Recompense de points de chaine annoncee par un bot (Wizebot : 'X a active "Recompense" pour 5000') -> alerte, ou null.
 // Les points de chaine n'arrivent pas dans le chat Twitch sans jeton : on lit l'annonce du bot. `motif` : 1er groupe = pseudo, 2e = recompense, 3e = cout.
-const _MOTIF_POINTS = /^\W*(?:ACTION\s+)?@?(\w{3,25}) a activ[eé] [«"“]\s*(.+?)\s*[»"”] pour ([\d\s\u202f.,]+)/i;
+// Format actuel : X a active pour 5000 saphir "Recompense" pendant 5 minutes (groupes : pseudo, cout, recompense).
+const _MOTIF_POINTS = /^\W*(?:ACTION\s+)?@?(\w{3,25}) a activ[eé] pour ([\d\s\u202f.,]+?)\s*\w*\s*[«"“]\s*(.+?)\s*[»"”]/i;
+// Ancien format : X a active "Recompense" pour 5000 (groupes : pseudo, recompense, cout).
+const _MOTIF_POINTS_ANCIEN = /^\W*(?:ACTION\s+)?@?(\w{3,25}) a activ[eé] [«"“]\s*(.+?)\s*[»"”](?: pendant \d+ ?\w+)? pour ([\d\s\u202f.,]+)/i;
 function alerteRecompenseDepuisBot(msg, bots, motif) {
   if (!msg || !(bots || _BOTS_FOLLOW).includes(String(msg.login).toLowerCase())) return null;
-  const texte = String(msg.texte || '').trim(), r = (motif || _MOTIF_POINTS).exec(texte);
+  const texte = String(msg.texte || '').trim();
+  let r = (motif || _MOTIF_POINTS).exec(texte);
+  if (r && !motif) r = [r[0], r[1], r[3], r[2]];                                  // format actuel : reordonne en pseudo, recompense, cout
+  else if (!r && !motif) r = _MOTIF_POINTS_ANCIEN.exec(texte);
   if (!r) return null;
   // Duree facultative ecrite dans le message ("... (10 min)" dans le nom de la recompense, ou "pendant 10 minutes") : lance le minuteur du chat.
   const d = /(\d+)\s*min/i.exec(texte), reward = String(r[2]).replace(/\s*[(\[]?\s*(?:pendant\s+)?\d+\s*min\w*\s*[)\]]?/i, '').trim();
