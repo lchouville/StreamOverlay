@@ -268,13 +268,24 @@
       ctx.fillStyle = c; ctx.fillRect(colores[j] - 1, colores[j + 1] - 1, 2, 2);
     }
   }
-  let derniere = 0;
+  let derniere = 0, suivi = null, cote = 1;
+  const TAU = 1.6;                                                          // s : constante de temps du suivi (plus grand = plus lent et plus doux)
   (function boucle(t) {
     if (anim) {
-      const k = Math.min(1, (t - anim.t0) / anim.duree), e = k * k * (3 - 2 * k), a = anim;
+      const k = Math.min(1, (t - anim.t0) / anim.duree), e = k * k * k * (k * (6 * k - 15) + 10), a = anim;
       camX = a.c0[0] + (a.c1[0] - a.c0[0]) * e; camY = a.c0[1] + (a.c1[1] - a.c0[1]) * e; camZ = a.c0[2] + (a.c1[2] - a.c0[2]) * e;
       const mixv = (p, q) => [0, 1, 2].map(i => p[i] + (q[i] - p[i]) * e);
       bf = unit(mixv(a.f0, a.f1)); br = unit(mixv(a.r0, a.r1)); const pr = dot(br, bf); br = unit([br[0] - bf[0] * pr, br[1] - bf[1] * pr, br[2] - bf[2] * pr]); bu = cross(bf, br); rapide = k < 1; if (k >= 1) anim = null; sale = true;
+    }
+    if (suivi) {                                                              // mode ?auto : deux filtres en cascade, vitesse et acceleration continues (pas d'arret entre deux cibles)
+      const dt = Math.min(0.1, (t - suivi.t) / 1000); suivi.t = t;
+      if (dt > 0) {
+        const w = 2 / TAU, x = w * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+        const lisse = (cur, but, v) => { for (let i = 0; i < 9; i++) { const ch = cur[i] - but[i], tp = (v[i] + w * ch) * dt; v[i] = (v[i] - w * tp) * ex; cur[i] = but[i] + (ch + tp) * ex; } };
+        lisse(suivi.m, suivi.but, suivi.v1); lisse(suivi.x, suivi.m, suivi.v2);
+        const p = suivi.x; camX = p[0]; camY = p[1]; camZ = p[2];
+        bf = unit([p[3], p[4], p[5]]); br = unit([p[6], p[7], p[8]]); const pr = dot(br, bf); br = unit([br[0] - bf[0] * pr, br[1] - bf[1] * pr, br[2] - bf[2] * pr]); bu = cross(bf, br); rapide = true; sale = true;
+      }
     }
     horloge = t / 1000;
     if (sale || (scintille && !rapide && t - derniere > 66)) { sale = false; derniere = t; dessiner(); }
@@ -323,28 +334,50 @@
     viser(i, TAILLE);
   });
   // Amene la camera assez pres de la constellation i pour qu'elle fasse ~taille px.
-  function viser(i, taille, duree) {
+  let TRAJET = 4300;                                                        // ms entre deux cibles
+  function pose(i, taille) {
     const p = [dirs[3 * i], dirs[3 * i + 1], dirs[3 * i + 2]], D = borne(ang[i] * F / taille, 1 - cMax, 0.6);
-    aller([p[0] * (1 - D), p[1] * (1 - D), p[2] * (1 - D)], p, duree);
+    return { c: [p[0] * (1 - D), p[1] * (1 - D), p[2] * (1 - D)], p };
+  }
+  function viser(i, taille) { const o = pose(i, taille); aller(o.c, o.p); }
+  function suivre(i, taille) {                                              // nouvelle cible du tour : la camera ralentit sans s'arreter et tourne en continu
+    const o = pose(i, taille), n = niveau(o.p), but = [...o.c, ...n.f, ...n.r];
+    if (!suivi) { const x = [camX, camY, camZ, ...bf, ...br]; suivi = { t: performance.now(), fin: o.c, x, m: [...x], v1: Array(9).fill(0), v2: Array(9).fill(0), but }; anim = null; return; }
+    // effet balai : un point de passage decale sur le cote (alternativement gauche / droite), la camera balaie en arc avant de se poser
+    const d = [0, 1, 2].map(k => o.c[k] - suivi.fin[k]), L = Math.hypot(...d), q = cross(d, bf), ql = Math.hypot(...q);
+    if (L < 1e-9 || ql < 1e-9 * L) { suivi.but = but; suivi.fin = o.c; return; }
+    cote = -cote;
+    let mid = [0, 1, 2].map(k => (o.c[k] + suivi.fin[k]) / 2 + cote * 0.45 * L * q[k] / ql); const ml = Math.hypot(...mid); if (ml > cMax) mid = mid.map(v => v * cMax / ml);
+    const fm = niveau(unit([0, 1, 2].map(k => bf[k] + o.p[k])));
+    suivi.but = [...mid, ...fm.f, ...fm.r];
+    suivi.fin = o.c; clearTimeout(suivi.tm); suivi.tm = setTimeout(() => { if (suivi) suivi.but = but; }, TRAJET / 2);
   }
 
-  // ?auto (scenes de debut / fin) : la camera visite les constellations au hasard, toutes une fois avant de recommencer
-  // (les nouveaux inscrits entrent au tour suivant), sans barre de recherche.
+  // ?auto (scenes de debut / fin) : la camera visite de proche en proche la constellation non vue la plus proche, sans
+  // repasser en focus sur une deja vue (la survoler est possible), et reprend apres la derniere vue (memorisee, meme apres
+  // rechargement). Quand tout est vu, un nouveau tour commence. Sans barre de recherche.
   if (params.has('auto')) {
     document.getElementById('chercher').style.display = 'none';
-    const TRAJET = 6000;   // ms ; sans pause, le lissage de la transition accelere au depart et ralentit sur la cible
-    let sac = [], vu = null;
+    const CLE = 'ciel-tour';
+    let vu = new Set(), der = null;
+    try { const m = JSON.parse(localStorage.getItem(CLE)); if (m) { vu = new Set(m.vu); der = m.der; } } catch (e) {}
     const suivante = () => {
       if (N) {
-        if (!sac.length) {
-          sac = Array.from({ length: N }, (_, i) => loginDe(i));
-          for (let i = sac.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sac[i], sac[j]] = [sac[j], sac[i]]; }
-          if (sac.length > 1 && sac[sac.length - 1] === vu) sac.unshift(sac.pop());   // pas deux fois de suite entre deux tours
+        const j = logins ? logins.indexOf(der) : (der && der[0] === 'v' ? +der.slice(1) : -1);          // derniere vue (-1 : inconnue ou retiree)
+        let best = -1, bd = Infinity;
+        for (let pass = 0; pass < 2 && best < 0; pass++) {
+          if (pass) vu = new Set(der ? [der] : []);                          // tout est vu : nouveau tour
+          for (let i = 0; i < N; i++) {
+            if (vu.has(loginDe(i))) continue;
+            const d = j < 0 ? Math.random() : (dirs[3 * i] - dirs[3 * j]) ** 2 + (dirs[3 * i + 1] - dirs[3 * j + 1]) ** 2 + (dirs[3 * i + 2] - dirs[3 * j + 2]) ** 2;
+            if (d < bd) { bd = d; best = i; }
+          }
         }
-        vu = sac.pop();
-        const i = logins ? logins.indexOf(vu) : +vu.slice(1);
-        if (i < 0) return suivante();                                        // retiree du ciel depuis le tirage
-        viser(i, TAILLE, TRAJET);
+        if (best >= 0) {
+          der = loginDe(best); vu.add(der);
+          try { localStorage.setItem(CLE, JSON.stringify({ vu: [...vu], der })); } catch (e) {}
+          suivre(best, TAILLE);
+        }
       }
       setTimeout(suivante, N ? TRAJET : 1000);
     };
