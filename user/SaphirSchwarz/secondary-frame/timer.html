@@ -6,9 +6,10 @@
 <link rel="stylesheet" href="../elements/theme.css">
 <link rel="stylesheet" href="../elements/timer.css">
 <style>
-  /* Canvas de reference : 320x110 (taille exacte de la box). */
-  body { width: 320px; height: 110px; position: relative; }
-  #stage { position: absolute; inset: 0; }
+  /* Canvas de reference : 320x148 = box 320x110 + 20px de marge en haut (neige qui s'entasse) et 18px en bas
+     (stalactites), fond transparent. */
+  body { width: 320px; height: 148px; position: relative; }
+  #stage { position: absolute; left: 0; top: 20px; width: 320px; height: 110px; }
 </style>
 </head>
 <body>
@@ -45,6 +46,13 @@
     if (e.code === 'Space') { e.preventDefault(); timer.toggle(); }
     else if (e.code === 'KeyR') timer.reset();
   });
+
+  // Neige comme sur les cadres : tas sur le dessus, stalactites dessous, decales de 18px pour suivre les coins arrondis.
+  if (neigeActive()) {
+    const canvas = { w: 320, h: 148 };
+    spawnSnowDrift(document.body, 18, 20, 320 - 36, canvas);
+    spawnStalactites(document.body, 18, 130, 320 - 36, canvas);
+  }
 
   // Demarre tout de suite, sauf avec ?manual.
   if (!params.has('manual')) timer.start();
