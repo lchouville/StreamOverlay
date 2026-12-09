@@ -106,7 +106,7 @@
   let motif = null; try { if (params.get('motif')) motif = new RegExp(params.get('motif'), 'i'); } catch (e) { /* motif invalide : ignore */ }
 
   initBanniere('don', (chaine, recevoir) => ecouterChatTwitch(chaine, msg => {
-    if (msg.bits > 0) return recevoir(msg.nom);   // un cheer (bits) compte comme un don
+    if (msg.bits > 0) return recevoir(msg.nom, msg.bits + ' bits');   // un cheer (bits) compte comme un don
     const d = alerteDonDepuisBot(msg, bots, motif);
     if (d) recevoir(d.user);
   }));
