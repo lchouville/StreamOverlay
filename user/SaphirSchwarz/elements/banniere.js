@@ -3,27 +3,29 @@
 // pour ne pas repartir a vide si la source OBS recharge la page. Partage entre les pages qui ouvrent la
 // meme banniere (storage event), comme les lurkers.
 //   initBanniere(cle, detecter) : cle = suffixe localStorage ('follow', 'sub', 'gift', 'don') ;
-//   detecter(chaine, recevoir) branche les ecouteurs Twitch et appelle recevoir(pseudo) a chaque evenement.
+//   detecter(chaine, recevoir) branche les ecouteurs Twitch et appelle recevoir(pseudo, detail) a chaque evenement
+//   (detail facultatif, ex. "10 bits", affiche a cote du titre).
 //   Test manuel : ?user=Pseudo (affiche directement, sans ecouter le chat) ; ?chaine=... autre chaine.
-// Necessite un element .pseudo (texte) et .pill (flash a la reception) dans la page.
+// Necessite les elements .label (titre), .pseudo (texte) et .pill (flash a la reception) dans la page.
 function initBanniere(cle, detecter) {
   const params = new URLSearchParams(location.search);
   const chaine = params.get('chaine') || 'saphirschwarz';
   const CLE = 'saphir-banniere-' + cle;
   const DEPOT = 'lchouville/StreamOverlay';
   const pseudoEl = document.querySelector('.pseudo'), pill = document.querySelector('.pill');
+  const labelEl = document.querySelector('.label'), titre = labelEl.textContent;
 
   const charger = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { return null; } };
-  const sauver = pseudo => { try { localStorage.setItem(CLE, JSON.stringify({ pseudo, maj: Date.now() })); } catch (e) { /* stockage indisponible : pas grave, juste pas garde */ } };
-  const afficher = pseudo => { pseudoEl.textContent = pseudo || '-'; pseudoEl.classList.toggle('vide', !pseudo); };
+  const sauver = (pseudo, detail) => { try { localStorage.setItem(CLE, JSON.stringify({ pseudo, detail, maj: Date.now() })); } catch (e) { /* stockage indisponible : pas grave, juste pas garde */ } };
+  const afficher = (pseudo, detail) => { labelEl.textContent = detail ? titre + ' · ' + detail : titre; pseudoEl.textContent = pseudo || '-'; pseudoEl.classList.toggle('vide', !pseudo); };
 
   const sauve = charger();
-  afficher(sauve && sauve.pseudo);
-  addEventListener('storage', e => { if (e.key === CLE) { const s = charger(); if (s) afficher(s.pseudo); } });
+  afficher(sauve && sauve.pseudo, sauve && sauve.detail);
+  addEventListener('storage', e => { if (e.key === CLE) { const s = charger(); if (s) afficher(s.pseudo, s.detail); } });
 
-  function recevoir(pseudo) {
+  function recevoir(pseudo, detail) {
     if (!pseudo) return;
-    afficher(pseudo); sauver(pseudo);
+    afficher(pseudo, detail); sauver(pseudo, detail);
     pill.classList.remove('pulse'); void pill.offsetWidth; pill.classList.add('pulse');
   }
 
@@ -42,14 +44,17 @@ function initBanniere(cle, detecter) {
   detecter(chaine, recevoir);
 
   // Correction a la main (streamer ou modo) : "!sub Pseudo", ou "!sub" en reponse a un message de la personne
-  // (meme chose avec !follow, !gift, !don, selon la banniere).
+  // (meme chose avec !follow, !gift, !don, selon la banniere). Montant en bits facultatif : "!don Pseudo 10".
   ecouterChatTwitch(chaine, msg => {
     if (!msg.streamer && !msg.mod) return;
     const parent = msg.tags['reply-parent-display-name'];
     const mots = (parent ? msg.texte.replace(/^@\S+\s+/, '') : msg.texte).split(/\s+/);   // Twitch prefixe une reponse par "@pseudo "
     if (mots[0].toLowerCase() !== '!' + cle) return;
-    const cible = (mots[1] || '').replace(/^@/, '');
-    if (!cible) recevoir(parent);
-    else if (/^\w{1,25}$/.test(cible)) recevoir(cible);
+    let [, cible = '', montant = ''] = mots;
+    if (parent && /^\d+$/.test(cible)) { montant = cible; cible = ''; }   // en reponse : "!don 10"
+    cible = cible.replace(/^@/, '');
+    const detail = cle === 'don' && /^\d+$/.test(montant) ? montant + ' bits' : '';
+    if (!cible) recevoir(parent, detail);
+    else if (/^\w{1,25}$/.test(cible)) recevoir(cible, detail);
   });
 }
