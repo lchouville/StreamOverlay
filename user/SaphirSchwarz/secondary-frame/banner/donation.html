@@ -9,6 +9,7 @@
      en haut et 18px en bas pour la neige qui s'entasse dessus et les stalactites qui pendent dessous,
      voir plus bas). Pseudo du dernier don : pas d'evenement Twitch natif, le pseudo vient de l'annonce
      d'un bot dans le chat (StreamElements, Streamlabs, Fossabot, Nightbot, Moobot, Wizebot). Garde en
+     Les cheers (bits) comptent aussi comme dons, lus directement dans le chat. Garde en
      memoire (localStorage) pour survivre a un rechargement de la source OBS. ?bots=a,b autres bots ;
      ?motif=regexp si le message du bot n'est pas reconnu ; test manuel : ?user=Pseudo. */
   body { width: 320px; height: 114px; position: relative; }
@@ -105,6 +106,7 @@
   let motif = null; try { if (params.get('motif')) motif = new RegExp(params.get('motif'), 'i'); } catch (e) { /* motif invalide : ignore */ }
 
   initBanniere('don', (chaine, recevoir) => ecouterChatTwitch(chaine, msg => {
+    if (msg.bits > 0) return recevoir(msg.nom);   // un cheer (bits) compte comme un don
     const d = alerteDonDepuisBot(msg, bots, motif);
     if (d) recevoir(d.user);
   }));
