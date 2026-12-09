@@ -40,4 +40,16 @@ function initBanniere(cle, detecter) {
   }
 
   detecter(chaine, recevoir);
+
+  // Correction a la main (streamer ou modo) : "!sub Pseudo", ou "!sub" en reponse a un message de la personne
+  // (meme chose avec !follow, !gift, !don, selon la banniere).
+  ecouterChatTwitch(chaine, msg => {
+    if (!msg.streamer && !msg.mod) return;
+    const parent = msg.tags['reply-parent-display-name'];
+    const mots = (parent ? msg.texte.replace(/^@\S+\s+/, '') : msg.texte).split(/\s+/);   // Twitch prefixe une reponse par "@pseudo "
+    if (mots[0].toLowerCase() !== '!' + cle) return;
+    const cible = (mots[1] || '').replace(/^@/, '');
+    if (!cible) recevoir(parent);
+    else if (/^\w{1,25}$/.test(cible)) recevoir(cible);
+  });
 }
