@@ -17,6 +17,7 @@
 
 <script src="../elements/stars.js"></script>
 <script src="../elements/timer.js"></script>
+<script src="../elements/twitch-chat.js"></script>
 <script>
   /* Parametres d'URL (source navigateur OBS) :
        ?mode=down|up        compte a rebours (defaut) ou chronometre
@@ -25,6 +26,9 @@
        &warn=10             passe en orange sous N secondes (0 = jamais)
        &end=C'est parti !   texte affiche a zero
        &manual              ne demarre pas tout seul (Espace pour lancer)
+       &chaine=...          chaine Twitch ecoutee (defaut : saphirschwarz)
+     Chat (modos et streamer, compte a rebours uniquement, 3 h max par commande) :
+       !chrono set 10m      repart a 10 min ; !chrono add 5m ajoute 5 min (unites s ou m)
      Par defaut : 10:00, demarre au chargement, clic = +1 min.
      Controles (page focus / interaction OBS) : Espace = start/pause, R = reset.
      Console : timer.start() / pause() / reset() / add(ms) / set(ms). */
@@ -56,6 +60,14 @@
 
   // Demarre tout de suite, sauf avec ?manual.
   if (!params.has('manual')) timer.start();
+
+  if (mode === 'down') ecouterChatTwitch(params.get('chaine') || 'saphirschwarz', msg => {
+    const c = /^!chrono\s+(set|add)\s+(\d+(?:[.,]\d+)?)\s*(s|sec|m|min)$/i.exec(msg.texte);
+    if (!c || (!msg.mod && !msg.streamer)) return;
+    const ms = Math.min(parseFloat(c[2].replace(',', '.')) * (c[3][0].toLowerCase() === 'm' ? 60000 : 1000), 10800000);
+    if (c[1].toLowerCase() === 'add') timer.add(ms);
+    else { timer.set(ms); timer.start(); }
+  });
 </script>
 </body>
 </html>
