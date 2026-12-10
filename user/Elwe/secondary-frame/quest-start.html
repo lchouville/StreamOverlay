@@ -216,6 +216,7 @@
   </div>
   </div>
 
+<script src="../elements/twitch-chat.js"></script>
 <script>
   /* Parametres d'URL (source navigateur OBS) :
        ?time=5:00            duree du chrono (s, m:s ou h:m:s), defaut 5:00
@@ -314,11 +315,12 @@
   function pause() { if (demarre == null) return; ecouleAvant = ecoule(); demarre = null; rendu(); }
 
   // Clic = +1 minute (rouvre et relance si le chrono etait termine).
-  document.addEventListener('click', () => {
+  function ajouter(ms) {
     const etaitFini = fini;
-    duree += 60000;
+    duree += ms;
     if (etaitFini) { fini = false; demarrer(); } else rendu();
-  });
+  }
+  document.addEventListener('click', () => ajouter(60000));
   document.addEventListener('keydown', e => {
     if (e.code === 'Space') { e.preventDefault(); demarre != null ? pause() : demarrer(); }
     else if (e.code === 'KeyR') { ecouleAvant = 0; demarre = null; fini = false; rendu(); }
@@ -338,6 +340,15 @@
   mesurer();
   if (document.fonts) document.fonts.ready.then(mesurer);   // police web chargee apres coup
   if (!params.has('manual')) demarrer();
+
+  // !chrono set 10m / !chrono add 5m : modos et streamer, 3 h max par commande.
+  ecouterChatTwitch(params.get('chaine') || 'elwecelebrindal', msg => {
+    const c = /^!chrono\s+(set|add)\s+(\d+(?:[.,]\d+)?)\s*(s|sec|m|min)$/i.exec(msg.texte);
+    if (!c || (!msg.mod && !msg.streamer)) return;
+    const ms = Math.min(parseFloat(c[2].replace(',', '.')) * (c[3][0].toLowerCase() === 'm' ? 60000 : 1000), 10800000);
+    if (c[1].toLowerCase() === 'add') return ajouter(ms);
+    duree = ms; ecouleAvant = 0; demarre = null; fini = false; demarrer();
+  });
 </script>
 </body>
 </html>
