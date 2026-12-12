@@ -135,7 +135,7 @@ html, body {
   transform-box: fill-box;
   transform-origin: bottom;
   transform: scaleY(0);
-  animation: snow-pile 180s ease-out forwards;
+  animation: snow-pile 180s steps(90) forwards; /* par paliers : sinon le calque plein ecran est redessine a chaque image */
 }
 @keyframes snow-pile {
   from { transform: scaleY(0); }
@@ -146,7 +146,7 @@ html, body {
   transform-box: fill-box;
   transform-origin: top;
   transform: scaleY(0);
-  animation: snow-pile 180s ease-out forwards;
+  animation: snow-pile 180s steps(90) forwards;
 }
 
 /* stalactites sous un cadre : s'allongent petit a petit depuis le haut */
@@ -154,7 +154,7 @@ html, body {
   transform-box: fill-box;
   transform-origin: top;
   transform: scaleY(0);
-  animation: icicle-grow 150s ease-out forwards;
+  animation: icicle-grow 150s steps(75) forwards;
 }
 @keyframes icicle-grow {
   from { transform: scaleY(0); }
@@ -165,7 +165,7 @@ html, body {
   transform-box: fill-box;
   transform-origin: bottom;
   transform: scaleY(0);
-  animation: icicle-grow 150s ease-out forwards;
+  animation: icicle-grow 150s steps(75) forwards;
 }
 
 /* ---------- decorations de Noel fixes (voir xmas-constellations.js) ---------- */
@@ -178,16 +178,16 @@ html, body {
   transform-origin: top center; pointer-events: none; will-change: transform;
   animation: const-in 1.2s ease-out;
 }
-.constellation svg { display: block; margin: 0 auto; overflow: visible; }
+/* respiration sur le svg entier (composee par le GPU) : animer chaque halo redessinait tout a chaque image */
+.constellation svg { display: block; margin: 0 auto; overflow: visible; will-change: opacity; animation: const-scint 4.2s ease-in-out infinite; }
 .constellation line {
   stroke: rgba(230, 220, 170, 0.5); stroke-width: 1; stroke-linecap: round;
   stroke-dasharray: 200; stroke-dashoffset: 200; animation: const-draw 1.4s ease-out forwards;
 }
 .constellation g { opacity: 0; animation: const-pop 0.7s ease-out forwards; }
-.constellation .halo { animation: const-scint 4.2s ease-in-out infinite; }
+.constellation .halo { opacity: 0.8; }
 .constellation line.glow { stroke: rgba(150, 170, 255, 0.14); stroke-width: 3.2; }          /* lueur douce sous chaque trait */
 .constellation .voile { opacity: 0.9; }                                                      /* nebuleuse derriere la constellation */
-.constellation .coeur { filter: drop-shadow(0 0 2px rgba(207, 224, 255, 0.9)); }
 .constellation-nom {
   position: relative; margin-top: 6px; padding-bottom: 7px; text-align: center; font-size: 15px; letter-spacing: 0.1em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -198,9 +198,8 @@ html, body {
   content: ''; position: absolute; left: 50%; bottom: 0; width: 56px; height: 1px; transform: translateX(-50%);
   background: linear-gradient(90deg, transparent, var(--gold), transparent);
 }
-.constellation.pulse svg { animation: const-pulse 1s ease-out; }
+.constellation.pulse svg { animation: const-pulse 1s ease-out, const-scint 4.2s 1s ease-in-out infinite; }
 /* lurk : plus petite (echelle geree par le script), moins brillante */
-.constellation.lurk .coeur { filter: none; }
 .constellation.lurk .halo { display: none; }
 .constellation.lurk line { opacity: 0.6; }
 .constellation.lurk .voile, .constellation.lurk line.glow { display: none; }
@@ -210,5 +209,5 @@ html, body {
 @keyframes const-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes const-draw { to { stroke-dashoffset: 0; } }
 @keyframes const-pop { 0% { opacity: 0; } 100% { opacity: 1; } }
-@keyframes const-scint { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes const-scint { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
 @keyframes const-pulse { 0%, 100% { filter: none; } 40% { filter: brightness(1.8) drop-shadow(0 0 8px rgba(243, 230, 179, 0.9)); } }
