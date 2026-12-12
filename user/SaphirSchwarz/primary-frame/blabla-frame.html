@@ -92,7 +92,7 @@
   spawnSnowCadre(document.getElementById('bg-stars'), { x: 30, y: 195, w: 1440, h: 810 });
   spawnSnowCadre(document.getElementById('bg-stars'), { x: 1500, y: 20, w: 420, h: 240 });
   // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, ciel, chat.
-  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 20, w: 420, h: 240 }, { x: 1500, y: 360, w: 420, h: 700 }] });
+  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 20, w: 420, h: 240 }, { x: 1500, y: 290, w: 420, h: 770 }] });
 
   const skyRect = document.getElementById('sky-rect');
   [[0, 0], [100, 0], [0, 100], [100, 100]].forEach(p => placeMedallion(skyRect, 'sunburst', 38, p[0], p[1]));
