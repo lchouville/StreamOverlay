@@ -7,8 +7,8 @@
 <style>
   /* Canvas de reference : 1920x1080, meme zone de jeu que game-frame.html :
      - game-rect  : 1440x810 (16:9), centre dans la cellule panel (30,195)
-     Variante SANS CAM : seule la zone de jeu est transparente ; la zone cam
-     (1500,120 - 420x240) est remplie par le fond etoile, sans cadre ni medaillons. */
+     Variante SANS CAM : seule la zone de jeu est transparente ; a la place de la cam
+     (1500,80 - 420x240), le ciel des viewers en petit, dans le meme cadre. */
   body { width: 1920px; height: 1080px; position: relative; }
 
   #bg-layer {
@@ -26,7 +26,13 @@
     height: 810px;
   }
 
+  #sky-rect { position: absolute; left: 1500px; top: 80px; width: 420px; height: 240px; }
+  #sky-rect iframe { width: 100%; height: 100%; border: 0; border-radius: 14px; pointer-events: none; }
+
   .ring { position: absolute; inset: 0; pointer-events: none; }
+  #sky-rect .ring-outer { --bw: 4px; border: 2px solid var(--gold); border-radius: 14px; box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 16px rgba(106, 63, 224, 0.28); }
+  #sky-rect .ring-dotted { inset: 5px; border: 2px dotted var(--gold-dim); border-radius: 11px; }
+  #sky-rect .ring-inner { inset: 9px; border: 1px solid var(--gold); border-radius: 8px; }
 
   #game-rect .ring-outer { --bw: 6px; border: 2px solid var(--gold); border-radius: 26px; box-shadow: 0 0 12px rgba(217, 201, 138, 0.35), inset 0 0 22px rgba(106, 63, 224, 0.28); }
   #game-rect .ring-dotted { inset: 8px; border: 3px dotted var(--gold-dim); border-radius: 22px; }
@@ -57,6 +63,13 @@
     <div class="ring ring-inner"></div>
   </div>
 
+  <div id="sky-rect">
+    <iframe src="../ciel.html?auto=1&amp;mini=1" title="Ciel des viewers"></iframe>
+    <div class="ring ring-outer"></div>
+    <div class="ring ring-dotted"></div>
+    <div class="ring ring-inner"></div>
+  </div>
+
 <script src="../elements/stars.js"></script>
 <script src="../elements/deco-constellations.js"></script>
 <script src="../elements/xmas-constellations.js"></script>
@@ -77,8 +90,12 @@
   spawnPaquesConstellations(document.getElementById('bg-stars'));
   spawnNouvelAnConstellations(document.getElementById('bg-stars'));
   spawnSnowCadre(document.getElementById('bg-stars'), { x: 30, y: 195, w: 1440, h: 810 });
-  // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, chat.
-  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 360, w: 420, h: 700 }] });
+  spawnSnowCadre(document.getElementById('bg-stars'), { x: 1500, y: 80, w: 420, h: 240 });
+  // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, ciel, chat.
+  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 80, w: 420, h: 240 }, { x: 1500, y: 360, w: 420, h: 700 }] });
+
+  const skyRect = document.getElementById('sky-rect');
+  [[0, 0], [100, 0], [0, 100], [100, 100]].forEach(p => placeMedallion(skyRect, 'sunburst', 38, p[0], p[1]));
 
   const gameRect = document.getElementById('game-rect');
   placeMedallion(gameRect, 'sunburst', 68, 0, 0);
