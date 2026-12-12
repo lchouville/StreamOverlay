@@ -316,7 +316,8 @@
   cv.addEventListener('dblclick', () => { aller(accueil(true), [0, 1, 0]); });   // retour a la vue d'accueil
   addEventListener('resize', () => { ajuster(); vue(); });
 
-  const TAILLE = 150;                                                       // px : taille a l'ecran de la constellation visee
+  const TAILLE = params.has('mini') ? 70 : 150;                            // px : taille a l'ecran de la constellation visee
+  if (params.has('mini')) document.getElementById('entete').hidden = true;   // ciel en vignette : sans titre ni recherche
   // ---- recherche -------------------------------------------------------------------------
   function indexDe(texte) {
     const t = texte.trim().toLowerCase(); if (!t) return -1;
