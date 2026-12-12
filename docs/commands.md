@@ -20,5 +20,9 @@
 
 *Durées en `s` ou `m`, 3 h maximum.*
 
+## 👑 SaphirSchwarz et ElweCelebrindal
+- `!president <pseudo>` ou `!presidente <pseudo>` : élit la personne qui préside le chat (marche aussi en réponse à son message)
+- `!president off` : retire le titre
+
 ## 👑 Streamer
 - `!modo <pseudo> add` / `remove` : donne ou retire le rôle modo du ciel
