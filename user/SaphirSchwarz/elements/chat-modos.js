@@ -3,10 +3,13 @@
 //   !annonce <texte>           : affiche l'annonce 60 s
 //   !annonce 30s|5m <texte>    : duree choisie ; !annonce -1 <texte> : jusqu'a la fin du live
 //   !annonce off               : la retire ; une nouvelle annonce remplace la precedente
-// Modos et annonce sont gardes dans le localStorage (12 h) et survivent a un rechargement de la source.
+//   !president <pseudo> / !presidente <pseudo> (ou en reponse a un message) / !president off
+//                              : elit la personne qui preside le chat (SaphirSchwarz et ElweCelebrindal seulement)
+// Modos, presidence et annonce sont gardes dans le localStorage (12 h) et survivent a un rechargement de la source.
 var ChatModos = (function () {
-  var CLE = 'saphir-modos', CLE_ANNONCE = 'saphir-annonce', SESSION = 12 * 3600000, DUREE = 60000;
-  var modos = lire(CLE), annonce = lire(CLE_ANNONCE), zone = null, minuteur = null;
+  var CLE = 'saphir-modos', CLE_ANNONCE = 'saphir-annonce', CLE_PRESIDENCE = 'saphir-president', SESSION = 12 * 3600000, DUREE = 60000;
+  var ELECTEURS = ['saphirschwarz', 'elwecelebrindal'], couleurs = {};            // couleurs : derniere couleur vue par pseudo
+  var modos = lire(CLE), annonce = lire(CLE_ANNONCE), presidence = lire(CLE_PRESIDENCE), zone = null, minuteur = null;
 
   function lire(cle) { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch (e) { return {}; } }
   function ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
@@ -14,7 +17,7 @@ var ChatModos = (function () {
   function bloc(id, cadre) {
     if (!zone) {
       zone = document.createElement('div'); zone.id = 'chat-bas';
-      zone.innerHTML = '<div id="chat-annonce" hidden><span class="i">Annonce</span><span class="t"></span></div><div id="chat-modos" hidden></div>';
+      zone.innerHTML = '<div id="chat-annonce" hidden><span class="i">Annonce</span><span class="t"></span></div><div id="chat-president" hidden><span class="i"></span><span class="t"></span></div><div id="chat-modos" hidden></div>';
       cadre.appendChild(zone);
     }
     return zone.querySelector('#' + id);
@@ -80,8 +83,36 @@ var ChatModos = (function () {
     afficherAnnonce(cadre, true);
   }
 
+  function afficherPresidence(cadre, nouvelle) {
+    var e = bloc('chat-president', cadre), dejaLa = !e.hidden, la = !!presidence.nom && Date.now() - presidence.ts < SESSION;
+    if (la) {
+      e.querySelector('.i').textContent = '👑 ' + (presidence.elle ? 'Présidente' : 'Président') + ' du chat';
+      var t = e.querySelector('.t');
+      t.textContent = presidence.nom; t.style.color = Constellations.clair(presidence.couleur);
+    }
+    montrer(e, la, cadre);
+    if (la && nouvelle && dejaLa) entrer(e);
+  }
+
+  // !president(e) <pseudo> | off, ou en reponse a un message de la personne.
+  function commandePresidence(msg, ts, cadre) {
+    var tags = msg.tags || {}, parent = tags['reply-parent-display-name'], texte = msg.texte || '';
+    if (parent) texte = texte.replace(/^@\S+\s+/, '');                        // Twitch prefixe une reponse par "@pseudo "
+    var c = /^!pr[eé]sident(e?)(?:\s+(\S+))?\s*$/i.exec(texte);
+    if (!c) return false;
+    var cible = (c[2] || parent || '').replace(/^@/, ''), off = /^(off|stop)$/i.test(cible);
+    if (ELECTEURS.indexOf(msg.login) < 0 || ts <= (presidence.ts || 0) || !/^\w{1,25}$/.test(cible)) return true;
+    presidence = { nom: off ? '' : cible, elle: !!c[1], couleur: couleurs[cible.toLowerCase()], ts: ts };
+    ecrire(CLE_PRESIDENCE, presidence);
+    afficherPresidence(cadre, true);
+    return true;
+  }
+
   return {
     depuisMessage: function (msg, cadre) {
+      if (msg.tags && msg.tags.color) couleurs[msg.login] = msg.tags.color;
+      var envoi = msg.ts || Date.now();
+      if (Date.now() - envoi < SESSION && commandePresidence(msg, envoi, cadre)) return;
       if (!msg.mod && !msg.streamer) return;
       var ts = msg.ts || Date.now(), c = /^!(mod[eè]re|annonce)(?:\s+(.*))?$/i.exec(msg.texte || '');
       if (!c || Date.now() - ts >= SESSION) return;
@@ -95,6 +126,7 @@ var ChatModos = (function () {
     // A l'ouverture de la page : reaffiche les modos et l'annonce en cours.
     reprendre: function (cadre) {
       if (Object.keys(modos).length) afficherModos(cadre);
+      if (presidence.nom) afficherPresidence(cadre);
       if (annonce.texte) afficherAnnonce(cadre);
     }
   };
