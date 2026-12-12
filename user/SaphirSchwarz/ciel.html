@@ -208,7 +208,7 @@
       ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(sx, sy, rr, 0, PI2); ctx.fill();
       if (rr > 1.6) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, rr * 0.45, 0, PI2); ctx.fill(); }
     });
-    if (bw >= 90) nomSous(i, px, y0 + bw * HAUT / LARG, bw);
+    if (bw >= (params.has('mini') ? 45 : 90)) nomSous(i, px, y0 + bw * HAUT / LARG, bw);   // vignette : constellations plus petites, pseudo quand meme
   }
   function nomSous(i, px, bas, bw) {
     const t = Math.min(26, Math.max(12, bw * 0.11));
