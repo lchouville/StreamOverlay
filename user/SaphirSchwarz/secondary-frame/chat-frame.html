@@ -89,7 +89,7 @@
   #chat-modos .noms { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 3px; font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--gold-bright); text-shadow: 0 0 6px rgba(106, 63, 224, 0.8), 0 0 2px #000; }
 
   /* Messages : empiles depuis le bas, les plus anciens s'effacent en haut. */
-  #chat-inner { display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 14px 24px; box-sizing: border-box;
+  #chat-inner { display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 14px 24px; box-sizing: border-box; transition: padding-bottom .35s ease;
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%); mask-image: linear-gradient(180deg, transparent 0, #000 12%); }
   .msg { font-family: 'Poppins', sans-serif; font-size: 15px; line-height: 1.35; color: var(--text-cream); padding: 4px 0 5px;
     border-bottom: 1px solid rgba(217, 201, 138, 0.14); word-wrap: break-word; overflow-wrap: anywhere; animation: msg-in .35s ease-out; }
