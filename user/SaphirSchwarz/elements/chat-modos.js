@@ -17,10 +17,17 @@ var ChatModos = (function () {
   function pousser(cadre) { var c = cadre.querySelector('#chat-inner'); if (c) c.style.paddingBottom = (zone.offsetHeight + 26) + 'px'; }
 
   function afficherModos(cadre) {
-    var noms = Object.keys(modos).filter(function (k) { return Date.now() - modos[k].ts < SESSION; }).map(function (k) { return modos[k].nom; });
+    var liste = Object.keys(modos).map(function (k) { return modos[k]; }).filter(function (m) { return Date.now() - m.ts < SESSION; });
     var e = bloc('chat-modos', cadre);
-    e.textContent = 'En modération : ' + noms.join(', ');
-    e.hidden = !noms.length;
+    e.textContent = 'En modération';
+    var noms = document.createElement('div'); noms.className = 'noms';
+    liste.forEach(function (m) {
+      var n = document.createElement('span'); n.textContent = m.nom;
+      n.style.color = Constellations.clair(m.couleur);        // couleur de la constellation ; vide = couleur du bandeau
+      noms.appendChild(n);
+    });
+    e.appendChild(noms);
+    e.hidden = !liste.length;
     pousser(cadre);
   }
   function annoncer(texte, reste, cadre) {
@@ -44,7 +51,7 @@ var ChatModos = (function () {
         return;
       }
       if (Date.now() - ts >= SESSION || (suite && !off)) return;
-      if (off) delete modos[msg.login]; else modos[msg.login] = { nom: msg.nom || msg.login, ts: ts };
+      if (off) delete modos[msg.login]; else modos[msg.login] = { nom: msg.nom || msg.login, couleur: (msg.tags || {}).color, ts: ts };
       try { localStorage.setItem(CLE, JSON.stringify(modos)); } catch (e) { /* stockage indisponible */ }
       afficherModos(cadre);
     },
