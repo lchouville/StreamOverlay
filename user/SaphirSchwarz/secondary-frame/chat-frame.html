@@ -79,6 +79,14 @@
   #chat-minuteur.fini .t { color: var(--gold-bright); animation: minuteur-fin 0.8s ease-in-out infinite; }
   @keyframes minuteur-fin { 50% { opacity: 0.25; } }
 
+  /* Annonce et modos presents (voir chat-modos.js) : bandeaux en bas du panneau, au-dessus de l'etiquette. */
+  #chat-bas { position: absolute; bottom: 30px; left: 24px; right: 24px; z-index: 4; display: flex; flex-direction: column; gap: 6px; font-family: 'Poppins', sans-serif; text-align: center; overflow-wrap: anywhere; }
+  #chat-bas > div { padding: 6px 12px 7px; border: 1px solid var(--gold); border-radius: 14px; background: linear-gradient(180deg, var(--navy-light), var(--navy-deep)); box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 8px rgba(106, 63, 224, 0.4); }
+  #chat-bas > [hidden] { display: none; }
+  #chat-annonce { font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--text-cream); }
+  #chat-annonce .i { display: block; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
+  #chat-modos { font-size: 12px; color: var(--gold-bright); }
+
   /* Messages : empiles depuis le bas, les plus anciens s'effacent en haut. */
   #chat-inner { display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 14px 24px; box-sizing: border-box;
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%); mask-image: linear-gradient(180deg, transparent 0, #000 12%); }
@@ -135,6 +143,7 @@
 <script src="../elements/twitch-chat.js"></script>
 <script src="../elements/alert-box.js"></script>
 <script src="../elements/chat-minuteur.js"></script>
+<script src="../elements/chat-modos.js"></script>
 <script src="../elements/constellations.js"></script>
 <script src="../elements/ciel-regles.js"></script>
 <script src="../elements/ciel-commandes.js"></script>
@@ -183,6 +192,7 @@
     }
     function ajouter(msg) {
       ChatMinuteur.depuisMessage(msg, document.getElementById('chat-rect'));   // recompense de points avec duree : lance le minuteur
+      ChatModos.depuisMessage(msg, document.getElementById('chat-rect'));      // !modere / !annonce
       if (bots.indexOf(msg.login) >= 0 || msg.texte.charAt(0) === '!') return;
       // emotes : "id:0-4,8-12/id2:6-7" (indices en caracteres Unicode, pas en unites UTF-16)
       const car = Array.from(msg.texte), places = [];
@@ -226,6 +236,7 @@
       if (!meme) boite.appendChild(groupe);
       while (boite.children.length > MAX) boite.firstChild.remove();
     }
+    ChatModos.reprendre(document.getElementById('chat-rect'));
     // Historique d'abord (messages deja envoyes avant l'ouverture), puis le direct.
     chargerBadges().then(function () { return ecouterChatTwitch.historique(chaine, ajouter); }).then(function () { ecouterChatTwitch(chaine, ajouter); });
     // Test du minuteur : ?minuteur=<minutes>

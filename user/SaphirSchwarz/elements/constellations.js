@@ -104,8 +104,7 @@ var Constellations = (function () {
     pts.forEach(function (p, j) {
       var g = el('g', {}, svg);
       g.style.animationDelay = (j * 0.12) + 's';
-      var halo = el('circle', { cx: p.x, cy: p.y, r: p.r * 3, fill: 'url(#' + id + 'h' + hc(p).slice(1) + ')', class: 'halo' }, g);
-      halo.style.animationDelay = (p.ph).toFixed(2) + 's';                                    // scintillement decale
+      el('circle', { cx: p.x, cy: p.y, r: p.r * 3, fill: 'url(#' + id + 'h' + hc(p).slice(1) + ')', class: 'halo' }, g);
       el('circle', { cx: p.x, cy: p.y, r: p.r, fill: p.c, class: 'coeur' }, g);
       el('circle', { cx: p.x, cy: p.y, r: p.r * 0.45, fill: '#fff' }, g);                      // coeur blanc, plus chaud sur les bords
     });
@@ -221,7 +220,8 @@ var Constellations = (function () {
     entree(w || v);
   }
   function place(v) {
-    if (v.attente) { v.el.style.opacity = 0; return; }
+    if (v.attente) { v.el.style.display = 'none'; return; }          // display:none : ses animations ne coutent plus rien
+    v.el.style.display = '';
     var f = Math.max(0, Math.min((v.x - BORD.xmin) / 40, (BORD.xmax - v.x) / 40, (BORD.ymax - v.y) / 40, (v.y - BORD.ymin) / 40, 1));   // fondu aux bords (court : réapparition rapide)
     v.el.style.transform = 'translate(' + (v.x - CW / 2).toFixed(1) + 'px,' + v.y.toFixed(1) + 'px) scale(' + v.s.toFixed(3) + ')';
     if (!v.parti) v.el.style.opacity = f;
