@@ -11,7 +11,8 @@
      mets la source en 420x755 et positionne-la a (1500, 325) -- le cadre visible reste a (1500, 360)
      comme avant, juste avec de la marge autour. Place ton widget de chat par-dessus, a l'interieur de
      #chat-inner, en fond transparent. #chat-inner n'est qu'un panneau sombre semi-transparent : les
-     constellations du fond passent en dessous. */
+     constellations du fond passent en dessous.
+     ?extra=<px> : cadre agrandi vers le haut (scene chat : ?extra=70, source en 420x825 positionnee a (1500, 255)). */
   body { width: 420px; height: 755px; position: relative; }
 
   #chat-rect {
@@ -120,6 +121,8 @@
 
 <script>
   const rect = document.getElementById('chat-rect');
+  const extra = Math.min(300, Math.max(0, parseInt(new URLSearchParams(location.search).get('extra'), 10) || 0));
+  if (extra) { document.body.style.height = (755 + extra) + 'px'; rect.style.height = (700 + extra) + 'px'; }
   // Equerres d'angle : le trait du cadre s'epaissit dans le coin, avec une perle saphir sur l'arc.
   const NS = 'http://www.w3.org/2000/svg';
   const defs = document.createElementNS(NS, 'svg');
@@ -159,12 +162,12 @@
   // source, voir plus haut). Meme regle de decembre que la neige qui tombe (?neige=0/1).
   (function () {
     if (!neigeActive()) return;
-    const canvas = { w: 420, h: 755 };
+    const canvas = { w: 420, h: 755 + extra };
     // Decalee de 24px de chaque cote (rayon des coins arrondis du cadre, voir .ring) : sinon le bord
     // droit du tas tranche sur la courbe du coin au lieu de la suivre, et le petit medaillon d'angle (ici
     // une simple equerre, pas le gros "sunburst" de jeu/cam) ne masque pas assez cet ecart.
     spawnSnowDrift(document.body, 24, 35, 420 - 48, canvas);
-    spawnStalactites(document.body, 24, 735, 420 - 48, canvas);
+    spawnStalactites(document.body, 24, 735 + extra, 420 - 48, canvas);
   })();
 </script>
 <script>
