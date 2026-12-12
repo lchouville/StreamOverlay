@@ -6,6 +6,8 @@
 - `!ciel` : ajoute ta constellation au ciel du live
 
 ## 🛡️ Modos
+*`!modere` et `!annonce` marchent aussi pour SaphirSchwarz et ElweCelebrindal sans le badge modérateur.*
+
 - `!modere` : affiche que tu modères ce live
 - `!modere off` : te retire de la liste
 - `!annonce <texte>` : affiche une annonce 60 s (150 caractères max)
