@@ -8,7 +8,7 @@
   /* Canvas de reference : 1920x1080, meme zone de jeu que game-frame.html :
      - game-rect  : 1440x810 (16:9), centre dans la cellule panel (30,195)
      Variante SANS CAM : seule la zone de jeu est transparente ; a la place de la cam
-     (1500,80 - 420x240), le ciel des viewers en petit, dans le meme cadre. */
+     (1500,20 - 420x240), le ciel des viewers en petit, dans le meme cadre. */
   body { width: 1920px; height: 1080px; position: relative; }
 
   #bg-layer {
@@ -26,7 +26,7 @@
     height: 810px;
   }
 
-  #sky-rect { position: absolute; left: 1500px; top: 80px; width: 420px; height: 240px; }
+  #sky-rect { position: absolute; left: 1500px; top: 20px; width: 420px; height: 240px; }
   #sky-rect iframe { width: 100%; height: 100%; border: 0; border-radius: 14px; pointer-events: none; }
 
   .ring { position: absolute; inset: 0; pointer-events: none; }
@@ -90,9 +90,9 @@
   spawnPaquesConstellations(document.getElementById('bg-stars'));
   spawnNouvelAnConstellations(document.getElementById('bg-stars'));
   spawnSnowCadre(document.getElementById('bg-stars'), { x: 30, y: 195, w: 1440, h: 810 });
-  spawnSnowCadre(document.getElementById('bg-stars'), { x: 1500, y: 80, w: 420, h: 240 });
+  spawnSnowCadre(document.getElementById('bg-stars'), { x: 1500, y: 20, w: 420, h: 240 });
   // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, ciel, chat.
-  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 80, w: 420, h: 240 }, { x: 1500, y: 360, w: 420, h: 700 }] });
+  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 20, w: 420, h: 240 }, { x: 1500, y: 360, w: 420, h: 700 }] });
 
   const skyRect = document.getElementById('sky-rect');
   [[0, 0], [100, 0], [0, 100], [100, 100]].forEach(p => placeMedallion(skyRect, 'sunburst', 38, p[0], p[1]));
