@@ -1,4 +1,4 @@
-// Commandes des modos (et du streamer), affichees en bas du cadre du chat :
+// Commandes des modos (et du streamer, de SaphirSchwarz et d'ElweCelebrindal), affichees en bas du cadre du chat :
 //   !modere / !modere off      : s'ajoute / se retire de "En modération"
 //   !annonce <texte>           : affiche l'annonce 60 s
 //   !annonce 30s|5m <texte>    : duree choisie ; !annonce -1 <texte> : jusqu'a la fin du live
@@ -116,7 +116,7 @@ var ChatModos = (function () {
       if (msg.tags && msg.tags.color) couleurs[msg.login] = msg.tags.color;
       var envoi = msg.ts || Date.now();
       if (Date.now() - envoi < SESSION && commandeTitre(msg, envoi, cadre)) return;
-      if (!msg.mod && !msg.streamer) return;
+      if (!msg.mod && !msg.streamer && ELECTEURS.indexOf(msg.login) < 0) return;
       var ts = msg.ts || Date.now(), c = /^!(mod[eè]re|annonce)(?:\s+(.*))?$/i.exec(msg.texte || '');
       if (!c || Date.now() - ts >= SESSION) return;
       var suite = (c[2] || '').trim(), off = /^(off|stop)$/i.test(suite);
