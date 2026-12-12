@@ -22,6 +22,9 @@
   #chercher { pointer-events: auto; display: inline-flex; gap: 6px; }
   #chercher input { width: 260px; max-width: 60vw; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--gold-dim); background: rgba(5, 8, 26, .75); color: var(--text-cream); font: 14px 'Poppins', sans-serif; }
   #chercher button { padding: 5px 12px; border-radius: 6px; border: 1px solid var(--gold-dim); background: var(--navy-light); color: var(--gold-bright); cursor: pointer; font: 14px 'Poppins', sans-serif; }
+  body.mini h1, body.mini #chercher { display: none; }                  /* vignette : seule la ligne !ciel, en bas */
+  body.mini #entete { top: auto; bottom: 12px; padding: 0; }
+  body.mini #sous { margin: 0; font-size: 14px; color: var(--gold-bright); text-shadow: 0 0 6px #000, 0 0 2px #000; }
 </style>
 </head>
 <body>
@@ -101,6 +104,7 @@
   // Aucune superposition : voisins les plus proches >= 0,87 espacement (mesure) - decalages (<= 0,21) = 0,66 espacement,
   // et la plus grande constellation (pseudo compris) tient dans un carre de 0,4 espacement de cote (diagonale 0,57 < 0,66).
   const CAPACITE = 1e9, ESP = Math.sqrt(4 * Math.PI / CAPACITE);
+  const PART = params.has('mini') ? 0.6 : 0.4;   // part de l'espacement occupee : en vignette elles paraissent plus rapprochees (au-dela de 0.45, elles peuvent se toucher)
   function charger(n, l, m, c) {
     N = n; logins = l; noms = m; couleurs = c || null; seeds = l ? l.map(hashTexte) : null; formes.clear();
     esp = ESP;
@@ -111,7 +115,7 @@
       const x = rr * Math.cos(ph) + (alea(s, 1) - .5) * 0.12 * ESP, y = 1 - t + (alea(s, 2) - .5) * 0.12 * ESP, w = rr * Math.sin(ph) + (alea(s, 4) - .5) * 0.12 * ESP;
       const k = 1 / Math.hypot(x, y, w);
       dirs[3 * i] = x * k; dirs[3 * i + 1] = y * k; dirs[3 * i + 2] = w * k;
-      ang[i] = ESP * 0.4 * (0.6 + 0.4 * alea(s, 3));                          // taille de la constellation sur la paroi (rayon 1)
+      ang[i] = ESP * PART * (0.6 + 0.4 * alea(s, 3));                          // taille de la constellation sur la paroi (rayon 1)
     }
     indexer(); ajuster(); if (!dejaVu) { accueil(); dejaVu = true; } total(); vue();   // la vue ne bouge plus quand la liste se met a jour
   }
@@ -149,10 +153,10 @@
     const r = devicePixelRatio || 1;
     cv.width = innerWidth * r; cv.height = innerHeight * r;
     F = innerHeight / 2 / Math.tan(37.5 * Math.PI / 180);                  // focale : champ vertical de 75 degres
-    cMax = 1 - Math.max(1e-5, ESP * 0.4 * 0.6 * F / 600);                 // la plus petite constellation peut remplir ~600 px
+    cMax = 1 - Math.max(1e-5, ESP * PART * 0.6 * F / 600);                 // la plus petite constellation peut remplir ~600 px
   }
   // Seul texte affiche sous le titre : le total + comment apparaitre (remplace brievement par le message d'une recherche ratee).
-  const total = () => { document.getElementById('sous').textContent = N.toLocaleString('fr-FR') + ' constellation' + (N > 1 ? 's' : '') + ' · utilise la commande !ciel en live pour apparaitre'; };
+  const total = () => { document.getElementById('sous').textContent = params.has('mini') ? 'Tape !ciel dans le chat pour apparaître' : N.toLocaleString('fr-FR') + ' constellation' + (N > 1 ? 's' : '') + ' · utilise la commande !ciel en live pour apparaitre'; };
   function vue() { sale = true; }
   function actif() { rapide = true; clearTimeout(finRapide); finRapide = setTimeout(() => { rapide = false; vue(); }, 160); vue(); }
 
@@ -317,7 +321,7 @@
   addEventListener('resize', () => { ajuster(); vue(); });
 
   const TAILLE = params.has('mini') ? 70 : 150;                            // px : taille a l'ecran de la constellation visee
-  if (params.has('mini')) document.getElementById('entete').hidden = true;   // ciel en vignette : sans titre ni recherche
+  if (params.has('mini')) document.body.classList.add('mini');   // ciel en vignette : sans titre ni recherche
   // ---- recherche -------------------------------------------------------------------------
   function indexDe(texte) {
     const t = texte.trim().toLowerCase(); if (!t) return -1;
