@@ -87,13 +87,24 @@
   #chat-annonce { font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--text-cream); }
   #chat-annonce .i { display: block; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
   #chat-modos { font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
-  #chat-modos .noms { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 3px; font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--gold-bright); text-shadow: 0 0 6px rgba(106, 63, 224, 0.8), 0 0 2px #000; }
+  #chat-modos .piste { display: flex; gap: 24px; width: max-content; margin: 0 auto; }
+  #chat-modos .noms { overflow: hidden; white-space: nowrap; margin-top: 3px; font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--gold-bright); text-shadow: 0 0 6px rgba(106, 63, 224, 0.8), 0 0 2px #000; }
+
+  /* Haut du panneau : presidence du chat (voir chat-titres.js) puis minuteur, l'un sous l'autre. */
+  #chat-haut { position: absolute; top: 21px; left: 24px; right: 24px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  #chat-haut #chat-minuteur { position: static; transform: none; }
+  #titres { align-self: stretch; box-sizing: border-box; padding: 4px 16px 6px; text-align: center; border: 1px solid var(--gold); border-radius: 16px; background: linear-gradient(180deg, var(--navy-light), var(--navy-deep)); box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 8px rgba(106, 63, 224, 0.4); font: 11px 'Cinzel', serif; letter-spacing: 0.1em; color: var(--gold); }
+  #titres[hidden] { display: none; }
+  #titres span { display: block; overflow-wrap: anywhere; }
+  #titres b { font: 600 17px 'Poppins', sans-serif; letter-spacing: 0; color: var(--gold-bright); margin-left: 6px; }
 
   /* Messages : empiles depuis le bas, les plus anciens s'effacent en haut. */
   #chat-inner { display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 14px 24px; box-sizing: border-box; transition: padding-bottom .35s ease;
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%); mask-image: linear-gradient(180deg, transparent 0, #000 12%); }
   .msg { font-family: 'Poppins', sans-serif; font-size: 15px; line-height: 1.35; color: var(--text-cream); padding: 4px 0 5px;
     border-bottom: 1px solid rgba(217, 201, 138, 0.14); word-wrap: break-word; overflow-wrap: anywhere; animation: msg-in .35s ease-out; }
+  .msg .pronom { margin-left: 6px; font-size: 16px; line-height: 1; color: var(--gold-bright); text-shadow: 0 0 6px rgba(106, 63, 224, 0.8); }
+  .msg .pronom:empty { display: none; }
   .msg .nom { font-weight: 600; text-shadow: 0 0 6px rgba(106, 63, 224, 0.8), 0 0 2px #000; }
   .msg .constellation { position: static; width: auto; height: auto; animation: none; margin: 3px 0 0; }
   .msg .corps { display: flex; align-items: flex-start; gap: 10px; }
@@ -114,6 +125,7 @@
     <div class="ring ring-dotted"></div>
     <div class="ring ring-inner"></div>
     <div id="chat-inner"></div>
+    <div id="chat-haut"><div id="titres" hidden></div></div>
     <div id="chat-label"><span>Live Chat</span></div>
   </div>
 
@@ -149,6 +161,8 @@
 <script src="../elements/chat-minuteur.js"></script>
 <script src="../elements/chat-modos.js"></script>
 <script src="../elements/constellations.js"></script>
+<script src="../elements/chat-pronoms.js"></script>
+<script src="../elements/chat-titres.js"></script>
 <script src="../elements/ciel-regles.js"></script>
 <script src="../elements/ciel-commandes.js"></script>
 <script>CielCommandes.init();   // !ciel / !modo : lance le workflow (jeton ?gh=... une fois, voir ciel-commandes.js)</script>
@@ -195,8 +209,14 @@
       return lire('https://api.ivr.fi/v2/twitch/badges/global').then(function () { return lire('https://api.ivr.fi/v2/twitch/badges/channel?login=' + encodeURIComponent(chaine)); });
     }
     function ajouter(msg) {
-      ChatMinuteur.depuisMessage(msg, document.getElementById('chat-rect'));   // recompense de points avec duree : lance le minuteur
+      ChatMinuteur.depuisMessage(msg, document.getElementById('chat-haut'));   // recompense de points avec duree : lance le minuteur
       ChatModos.depuisMessage(msg, document.getElementById('chat-rect'));      // !modere / !annonce
+      if (ChatPronoms.depuisMessage(msg)) {                                    // !pronom : mis a jour aussi sur les messages deja affiches
+        boite.querySelectorAll('.msg[data-login="' + msg.login + '"] .pronom').forEach(function (e) { e.textContent = ChatPronoms.symbole(msg.login); e.style.color = ChatPronoms.couleur(msg.login); });
+        ChatTitres.rafraichir();
+        const signe = ChatPronoms.symbole(msg.login);                        // la commande est masquee : on confirme dans le chat
+        if (signe) ajouter(Object.assign({}, msg, { texte: 'a choisi son pronom ' + signe, tags: Object.assign({}, msg.tags, { emotes: '' }), bits: 0 }));
+      }
       if (bots.indexOf(msg.login) >= 0 || msg.texte.charAt(0) === '!') return;
       // emotes : "id:0-4,8-12/id2:6-7" (indices en caracteres Unicode, pas en unites UTF-16)
       const car = Array.from(msg.texte), places = [];
@@ -222,7 +242,8 @@
           const im = document.createElement('img'); im.className = 'badge-img'; im.src = images[b]; im.alt = b.split('/')[0]; tete.appendChild(im);
         });
         const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = msg.nom; nom.style.color = clair(msg.tags.color);
-        tete.appendChild(nom); groupe.appendChild(tete);
+        const pronom = document.createElement('span'); pronom.className = 'pronom'; pronom.textContent = ChatPronoms.symbole(msg.login); pronom.style.color = ChatPronoms.couleur(msg.login);
+        tete.appendChild(nom); tete.appendChild(pronom); groupe.appendChild(tete);
         const cs = document.createElement('div'); cs.className = 'constellation'; cs.appendChild(Constellations.dessin(msg.login, msg.tags.color));
         const corps = document.createElement('div'); corps.className = 'corps'; const tx = document.createElement('div'); tx.className = 'textes';
         corps.appendChild(cs); corps.appendChild(tx); groupe.appendChild(corps);
@@ -240,12 +261,13 @@
       if (!meme) boite.appendChild(groupe);
       while (boite.children.length > MAX) boite.firstChild.remove();
     }
+    ChatTitres.init(document.getElementById('titres'));
     ChatModos.reprendre(document.getElementById('chat-rect'));
     // Historique d'abord (messages deja envoyes avant l'ouverture), puis le direct.
     chargerBadges().then(function () { return ecouterChatTwitch.historique(chaine, ajouter); }).then(function () { ecouterChatTwitch(chaine, ajouter); });
     // Test du minuteur : ?minuteur=<minutes>
     const mn = parseFloat(new URLSearchParams(location.search).get('minuteur'));
-    if (mn > 0) ChatMinuteur.lancer('Stop au mots parasite', Date.now() + mn * 60000, document.getElementById('chat-rect'), 'ElweCelebrindal');
+    if (mn > 0) ChatMinuteur.lancer('Stop au mots parasite', Date.now() + mn * 60000, document.getElementById('chat-haut'), 'ElweCelebrindal');
     // Test sans chat : ?test=1
     if (new URLSearchParams(location.search).get('test')) {
       ['Alice', 'Bob', 'Carole'].forEach(function (n, k) {

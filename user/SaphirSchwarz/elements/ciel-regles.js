@@ -4,6 +4,7 @@
 // messages dans le meme ordre, donc arrivent au meme resultat.
 //
 //   !ciel                         la personne s'ajoute a la carte
+//   !pronom il|elle|iel           pareil (voir chat-pronoms.js)
 //   !ciel <pseudo> add|remove     ajoute / retire quelqu'un (droits.ciel)
 //   !ciel <pseudo> <pseudo> ... add|remove   plusieurs d'un coup (jusqu'a 20, avec ou sans @, doublons et pseudos invalides ignores)
 //   !ciel  (en reponse a un message)       ajoute l'auteur du message
@@ -40,7 +41,9 @@
     var texte = String(msg.texte || '').trim();
     if (msg.reponse) texte = texte.replace(/^@\S+\s+/, '');                  // Twitch prefixe une reponse par "@pseudo "
     var mots = texte.split(/\s+/), mot = mots[0].toLowerCase(), args = mots.slice(1);
-    if (mot !== '!ciel' && mot !== '!modo') return [];
+    var pronom = /^!pronoms?$/.test(mot) && args.length === 1 && /^(il|elle|iel)$/i.test(args[0]);   // choisir son pronom ajoute aussi au ciel
+    if (mot !== '!ciel' && mot !== '!modo' && !pronom) return [];
+    if (pronom) { mot = '!ciel'; args = []; msg = Object.assign({}, msg, { reponse: '' }); }      // toujours son auteur, meme en reponse
     var c = { commande: mot.slice(1), par: norm(msg.login), nom: msg.nom || msg.login, couleur: /^#[0-9a-f]{6}$/i.test(msg.couleur || '') ? msg.couleur : '', cible: '', action: '', role: '', nomCible: '' };
     var parent = norm(msg.reponse);
     if (c.commande === 'ciel' && parent && LOGIN.test(parent) && (!args.length || (args.length === 1 && /^(add|remove)$/i.test(args[0])))) {
