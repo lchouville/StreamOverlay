@@ -47,8 +47,10 @@
   .motif { position: absolute; z-index: 2; }
 
   /* Presidence et ministre du chat (voir chat-titres.js) : petite boite dans la bande libre sous la zone de jeu. */
-  #titres { position: absolute; left: 750px; top: 1038px; transform: translateX(-50%); z-index: 3; display: flex; gap: 28px; white-space: nowrap; padding: 5px 22px 6px; border: 1px solid var(--gold); border-radius: 18px; background: linear-gradient(180deg, var(--navy-light), var(--navy-deep)); box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 8px rgba(106, 63, 224, 0.4); font: 14px 'Cinzel', serif; letter-spacing: 0.08em; color: var(--gold); }
+  #titres { position: absolute; left: 750px; top: 1031px; transform: translateX(-50%); z-index: 3; text-align: center; white-space: nowrap; padding: 2px 22px 3px; line-height: 1.25; border: 1px solid var(--gold); border-radius: 18px; background: linear-gradient(180deg, var(--navy-light), var(--navy-deep)); box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 8px rgba(106, 63, 224, 0.4); font: 14px 'Cinzel', serif; letter-spacing: 0.08em; color: var(--gold); }
   #titres[hidden] { display: none; }
+  #titres small { display: block; font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; }
+  #titres span { margin: 0 14px; }
   #titres b { font: 600 17px 'Poppins', sans-serif; letter-spacing: 0; color: var(--gold-bright); margin-left: 6px; }
 </style>
 </head>
