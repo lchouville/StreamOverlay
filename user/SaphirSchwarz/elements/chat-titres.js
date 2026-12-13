@@ -11,6 +11,7 @@ var ChatTitres = (function () {
   function actif(role) { return !!titres[role].nom && Date.now() - titres[role].ts < SESSION; }
   function afficher(nouveau) {
     boite.textContent = '';
+    var titre = document.createElement('small'); titre.textContent = 'Gouvernement du chat'; boite.appendChild(titre);
     ['president', 'ministre'].filter(actif).forEach(function (role) {
       var elu = titres[role], ligne = document.createElement('span'), nom = document.createElement('b');
       ligne.textContent = role === 'ministre' ? '🎖️ Ministre du chat ' : '👑 ' + (elu.elle ? 'Présidente' : 'Président') + ' du chat ';
