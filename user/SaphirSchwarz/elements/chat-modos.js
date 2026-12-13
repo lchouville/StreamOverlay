@@ -44,17 +44,27 @@ var ChatModos = (function () {
     var e = bloc('chat-modos', cadre);
     e.textContent = 'En modération';
     var noms = document.createElement('div'); noms.className = 'noms';
+    var piste = document.createElement('div'); piste.className = 'piste';
     var arrive = null;
     logins.forEach(function (k) {
       var n = document.createElement('span'); n.textContent = modos[k].nom;
       n.style.color = Constellations.clair(modos[k].couleur);  // couleur de la constellation ; vide = couleur du bandeau
-      noms.appendChild(n);
+      piste.appendChild(n);
       if (k === nouveau) arrive = n;
     });
+    noms.appendChild(piste);
     e.appendChild(noms);
     var dejaLa = !e.hidden;
     montrer(e, logins.length > 0, cadre);
     if (arrive && dejaLa) entrer(arrive);                      // bandeau deja affiche : seul le nouveau pseudo apparait
+    if (piste.offsetWidth > noms.clientWidth) glisser(piste);  // ne tient pas sur une ligne : defile comme un bandeau d'info
+  }
+
+  // Defilement continu : les pseudos sont doubles pour que la boucle soit sans trou.
+  function glisser(piste) {
+    var tour = piste.offsetWidth + 24;                          // 24 px : l'espace entre la fin et la reprise (gap CSS)
+    Array.from(piste.children).forEach(function (n) { piste.appendChild(n.cloneNode(true)); });
+    piste.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-' + tour + 'px)' }], { duration: tour * 25, iterations: Infinity });   // 40 px/s
   }
 
   // Affiche l'annonce en cours (ou la retire si elle est vide ou terminee).
