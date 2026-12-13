@@ -25,7 +25,8 @@
 ## 👑 SaphirSchwarz et ElweCelebrindal
 - `!president <pseudo>` ou `!presidente <pseudo>` : élit la personne qui préside le chat (marche aussi en réponse à son message)
 - `!president off` : retire le titre
-- `!ministre <pseudo>` / `!ministre off` : nomme ou retire la personne ministre du chat
+- `!ministre <pseudo> [pseudo…]` : ajoute un ou plusieurs ministres (les noms tournent au-delà de 3)
+- `!ministre <pseudo> remove` : retire une personne ; `!ministre off` : retire tous les ministres
 
 ## 👑 Streamer
 - `!modo <pseudo> add` / `remove` : donne ou retire le rôle modo du ciel
