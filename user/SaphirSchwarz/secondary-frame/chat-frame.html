@@ -257,9 +257,16 @@
         div.appendChild(im); i = p.f + 1;
       });
       div.appendChild(document.createTextNode(car.slice(i).join('')));
+      // FLIP : les groupes deja affiches glissent vers leur nouvelle place au lieu de sauter quand une ligne s'ajoute (ou quand le plus ancien part).
+      const avant = Array.from(boite.children).map(function (g) { return [g, g.getBoundingClientRect().top]; });
       groupe.querySelector('.textes').appendChild(div);
       if (!meme) boite.appendChild(groupe);
       while (boite.children.length > MAX) boite.firstChild.remove();
+      avant.forEach(function (a) {
+        const d = a[1] - a[0].getBoundingClientRect().top;
+        if (d && a[0].isConnected) a[0].animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 250, easing: 'ease-out' });
+      });
+      if (meme) div.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
     }
     ChatTitres.init(document.getElementById('titres'));
     ChatModos.reprendre(document.getElementById('chat-rect'));
