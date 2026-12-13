@@ -1,6 +1,6 @@
 // Presidence du chat, dans une petite boite en haut du cadre du chat :
 //   !president <pseudo> / !presidente <pseudo> (ou en reponse a un message) ; !president off
-// SaphirSchwarz et ElweCelebrindal seulement. Gardee 12 h dans le localStorage (partage entre les scenes).
+// SaphirSchwarz et ElweCelebrindal seulement. Gardee sans expiration, jusqu'a "off", dans le localStorage (partage entre les scenes).
 // Charger apres twitch-chat.js et constellations.js.
 var ChatTitres = (function () {
   var SESSION = 12 * 3600000, ELECTEURS = ['saphirschwarz', 'elwecelebrindal'], couleurs = {}, boite = null, president = {};
@@ -8,7 +8,7 @@ var ChatTitres = (function () {
 
   function afficher(nouveau) {
     boite.textContent = '';
-    boite.hidden = !president.nom || Date.now() - president.ts >= SESSION;
+    boite.hidden = !president.nom;
     if (boite.hidden) return;
     var ligne = document.createElement('span'), nom = document.createElement('b');
     var pronom = typeof ChatPronoms !== 'undefined' ? ChatPronoms.de(president.nom) : '';   // !pronom passe avant la commande utilisee
