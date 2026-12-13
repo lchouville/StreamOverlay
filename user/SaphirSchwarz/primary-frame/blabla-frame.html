@@ -8,7 +8,7 @@
   /* Canvas de reference : 1920x1080, meme zone de jeu que game-frame.html :
      - game-rect  : 1440x810 (16:9), centre dans la cellule panel (30,195)
      Variante SANS CAM : seule la zone de jeu est transparente ; a la place de la cam
-     (1500,20 - 420x240), le ciel des viewers en petit, dans le meme cadre. */
+     (1500,20 - 420x240), un petit cadre : constellations du chat en "!mode lent", ciel des viewers en "!mode ciel". */
   body { width: 1920px; height: 1080px; position: relative; }
 
   #bg-layer {
@@ -39,14 +39,7 @@
   #game-rect .ring-inner { inset: 16px; border: 1px solid var(--gold); border-radius: 18px; }
 
   .motif { position: absolute; z-index: 2; }
-
-  /* Presidence et ministre du chat (voir chat-titres.js) : petite boite dans la bande libre sous la zone de jeu. */
-  #titres { position: absolute; left: 750px; top: 1031px; transform: translateX(-50%); z-index: 3; text-align: center; white-space: nowrap; padding: 2px 22px 3px; line-height: 1.25; border: 1px solid var(--gold); border-radius: 18px; background: linear-gradient(180deg, var(--navy-light), var(--navy-deep)); box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 8px rgba(106, 63, 224, 0.4); font: 14px 'Cinzel', serif; letter-spacing: 0.08em; color: var(--gold); }
-  #titres[hidden] { display: none; }
-  #titres small { display: block; font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; }
-  #titres span { margin: 0 14px; }
-  #titres b + b { margin-left: 16px; }
-  #titres b { font: 600 17px 'Poppins', sans-serif; letter-spacing: 0; color: var(--gold-bright); margin-left: 6px; }
+  #constellations.en-cadre { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; background: #05081a; }
 </style>
 </head>
 <body>
@@ -71,14 +64,12 @@
     <div class="ring ring-inner"></div>
   </div>
 
-  <div id="sky-rect">
-    <iframe src="../ciel.html?auto=1&amp;mini=1" title="Ciel des viewers"></iframe>
+  <div id="sky-rect" hidden>
+    <iframe title="Ciel des viewers"></iframe>
     <div class="ring ring-outer"></div>
     <div class="ring ring-dotted"></div>
     <div class="ring ring-inner"></div>
   </div>
-
-  <div id="titres" hidden></div>
 
 <script src="../elements/stars.js"></script>
 <script src="../elements/deco-constellations.js"></script>
@@ -90,7 +81,7 @@
 <script src="../elements/twitch-chat.js"></script>
 <script src="../elements/constellations.js"></script>
 <script src="../elements/motifs.js"></script>
-<script src="../elements/chat-titres.js"></script>
+<script src="../elements/chat-mode.js"></script>
 <script>
   spawnStarField(document.getElementById('bg-stars'), 140);
   spawnShootingStars(document.getElementById('bg-stars'));
@@ -101,14 +92,24 @@
   spawnPaquesConstellations(document.getElementById('bg-stars'));
   spawnNouvelAnConstellations(document.getElementById('bg-stars'));
   spawnSnowCadre(document.getElementById('bg-stars'), { x: 30, y: 195, w: 1440, h: 810 });
-  spawnSnowCadre(document.getElementById('bg-stars'), { x: 1500, y: 20, w: 420, h: 240 });
-  // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, ciel, chat.
-  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 20, w: 420, h: 240 }, { x: 1500, y: 290, w: 420, h: 770 }] });
+  const skySnow = document.createElement('div');                        // neige du cadre du ciel, a part pour la cacher avec lui
+  skySnow.style.cssText = 'position:absolute;inset:0'; skySnow.hidden = true;
+  document.getElementById('bg-stars').appendChild(skySnow);
+  spawnSnowCadre(skySnow, { x: 1500, y: 20, w: 420, h: 240 });
+  // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, chat.
+  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 290, w: 420, h: 770 }] });
 
   const skyRect = document.getElementById('sky-rect');
   [[0, 0], [100, 0], [0, 100], [100, 100]].forEach(p => placeMedallion(skyRect, 'sunburst', 38, p[0], p[1]));
 
-  ChatTitres.init(document.getElementById('titres'));
+  ChatMode.init(mode => {                                                   // !mode normal / lent / ciel
+    const sky = document.getElementById('sky-rect'), iframe = sky.querySelector('iframe');
+    sky.hidden = skySnow.hidden = mode === 'normal';
+    iframe.hidden = mode !== 'ciel';
+    iframe.src = mode === 'ciel' ? '../ciel.html?auto=1&mini=1' : 'about:blank';   // cache : le ciel ne tourne pas
+    document.getElementById('constellations').hidden = mode === 'ciel';
+    Constellations.zone(mode === 'lent' ? sky : null);
+  });
 
   const gameRect = document.getElementById('game-rect');
   placeMedallion(gameRect, 'sunburst', 68, 0, 0);

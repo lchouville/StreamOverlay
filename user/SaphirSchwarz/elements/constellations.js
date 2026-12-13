@@ -122,7 +122,7 @@ var Constellations = (function () {
   function pointLibre(z, exclu, seulementVisible) {
     var meilleur = null, dmax = -1;
     for (var i = 0; i < 24; i++) {
-      var c = { x: Math.random() * 1900 + 10, y: Math.random() * 1000 }, dmin = 1e9;
+      var c = { x: Math.random() * (AIRE.w - 20) + 10, y: Math.random() * (AIRE.h - 80) }, dmin = 1e9;
       if (seulementVisible && !visible(c, z.echelle)) continue;
       Object.keys(vivants).forEach(function (k) {
         var o = vivants[k]; if (o === exclu) return;
@@ -191,10 +191,25 @@ var Constellations = (function () {
   // ---- mouvement : derive continue du bas-gauche au haut-droite, en boucle -----------------
   // Sortie par la droite ou par le haut -> retour par la gauche ou par le bas (meme droite).
   var BORD = { xmin: -100, xmax: 1960, ymin: -150, ymax: 1180 };
+  var AIRE = { w: 1920, h: 1080 }, plein = null;        // zone ou les constellations flottent (voir zone())
   // Au plus MAX constellations affichees ; les autres attendent (invisibles). Quand une sort, elle prend la
   // file d'attente et la premiere en attente reapparait. Le point d'entree est tire au hasard sur le bord
   // gauche ou bas (au prorata du flux), pour ne pas toujours repartir du coin le plus loin.
   var MAX = 20, rang = 0;
+  // Fait flotter les constellations dans un petit cadre (element), ou de nouveau sur toute la page (null).
+  function zone(cadre) {
+    if (!cadre && !plein) return;
+    if (!plein) plein = { parent: racine.parentNode, cachees: CONFIG.cachees };
+    (cadre || plein.parent).insertBefore(racine, cadre ? cadre.firstChild : null);
+    racine.classList.toggle('en-cadre', !!cadre);
+    AIRE = cadre ? { w: cadre.clientWidth, h: cadre.clientHeight } : { w: 1920, h: 1080 };
+    BORD = cadre ? { xmin: -70, xmax: AIRE.w + 70, ymin: -100, ymax: AIRE.h + 20 } : { xmin: -100, xmax: 1960, ymin: -150, ymax: 1180 };
+    MAX = cadre ? 6 : 20;
+    CONFIG.cachees = cadre ? [] : plein.cachees;
+    Object.keys(vivants).map(function (k) { return vivants[k]; }).sort(function (a, b) { return a.rang - b.rang; }).forEach(function (v, i) {
+      v.attente = i >= MAX; v.cible = null; cadrer(v, true); place(v);
+    });
+  }
   function entree(v) {
     var a = v.vx * (BORD.ymax - BORD.ymin), b = -v.vy * (BORD.xmax - BORD.xmin), dmax = -1;
     for (var i = 0; i < 24; i++) {                      // 24 candidats ; on garde le plus loin des autres (pas de superposition)
@@ -229,6 +244,7 @@ var Constellations = (function () {
   var dernierImage = performance.now();
   function image(t) {
     var dt = Math.min((t - dernierImage) / 1000, 0.1); dernierImage = t;
+    if (racine.hidden) return requestAnimationFrame(image);   // mode lent : rien a deplacer
     Object.keys(vivants).forEach(function (k) {
       var v = vivants[k];
       v.s += (v.cibleS - v.s) * Math.min(1, dt * 1.5);
@@ -314,5 +330,5 @@ var Constellations = (function () {
     requestAnimationFrame(image);
   }
 
-  return { init: init, message: message, lurk: lurk, here: here, dessin: dessin, forme: forme, clair: clair, LARG: LARG, HAUT: HAUT };
+  return { init: init, zone: zone, message: message, lurk: lurk, here: here, dessin: dessin, forme: forme, clair: clair, LARG: LARG, HAUT: HAUT };
 })();
