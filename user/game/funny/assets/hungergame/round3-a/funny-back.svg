@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" width="400" height="560" role="img" aria-label="Funny the Bear, vue de dos" data-animation="idle">
+<!--
+  Funny the Bear - BACK view - round3-a. Same rig/mechanic/pivots as funny-front.svg
+  (no face: a bear seen from behind has no eyes/mouth to draw). Straps cross in an X,
+  as real overalls do seen from the back (unlike the two parallel bands seen from front).
+-->
+<style>
+#head,#body,#armLeft,#armRight,#legLeft,#legRight,#tail { transform-box: view-box; }
+#head { transform-origin: 200px 206px; }
+#body { transform-origin: 200px 300px; }
+#armLeft { transform-origin: 122px 224px; }
+#armRight { transform-origin: 278px 224px; }
+#legLeft { transform-origin: 162px 372px; }
+#legRight { transform-origin: 238px 372px; }
+#tail { transform-origin: 200px 352px; }
+
+svg[data-animation="idle"] #head { animation: head-bob 2.8s ease-in-out infinite; }
+svg[data-animation="idle"] #body { animation: body-breathe 2.8s ease-in-out infinite; }
+svg[data-animation="idle"] #armLeft { animation: idle-arm-l 2.8s ease-in-out infinite; }
+svg[data-animation="idle"] #armRight { animation: idle-arm-r 2.8s ease-in-out infinite; }
+
+svg[data-animation="walk"] #legLeft { animation: walk-leg 700ms ease-in-out infinite alternate; }
+svg[data-animation="walk"] #legRight { animation: walk-leg 700ms ease-in-out infinite alternate-reverse; }
+svg[data-animation="walk"] #armLeft { animation: walk-arm 700ms ease-in-out infinite alternate-reverse; }
+svg[data-animation="walk"] #armRight { animation: walk-arm 700ms ease-in-out infinite alternate; }
+svg[data-animation="walk"] #body { animation: walk-bounce 350ms ease-in-out infinite alternate; }
+svg[data-animation="walk"] #head { animation: walk-head 700ms ease-in-out infinite alternate; }
+svg[data-animation="walk"] #tail { animation: tail-wag 350ms ease-in-out infinite alternate; }
+
+svg[data-animation="sit"] #legLeft { transform: rotate(-82deg) translate(-8px, 40px) scale(.76,.66); }
+svg[data-animation="sit"] #legRight { transform: rotate(82deg) translate(8px, 40px) scale(.76,.66); }
+svg[data-animation="sit"] #body { transform: translateY(36px) scaleY(.9); }
+svg[data-animation="sit"] #head { transform: translateY(30px) rotate(-3deg); }
+svg[data-animation="sit"] #armLeft { transform: rotate(-24deg) translate(8px, 14px); }
+svg[data-animation="sit"] #armRight { transform: rotate(24deg) translate(-8px, 14px); }
+svg[data-animation="sit"] #tail { transform: translateY(30px) scale(.8); }
+
+@keyframes head-bob { 0%,100% { transform: rotate(-1deg) translateY(0); } 50% { transform: rotate(1.2deg) translateY(-3px); } }
+@keyframes body-breathe { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.012,1.018); } }
+@keyframes idle-arm-l { 0%,100% { transform: rotate(-16deg); } 50% { transform: rotate(-19deg); } }
+@keyframes idle-arm-r { 0%,100% { transform: rotate(16deg); } 50% { transform: rotate(19deg); } }
+@keyframes walk-leg { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+@keyframes walk-arm { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+@keyframes walk-bounce { from { transform: translateY(-2px); } to { transform: translateY(5px); } }
+@keyframes walk-head { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@keyframes tail-wag { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+
+@media (prefers-reduced-motion: reduce) { svg[data-animation] * { animation: none !important; } }
+</style>
+<defs>
+  <linearGradient id="furGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#C9AE8D"/>
+    <stop offset="100%" stop-color="#9C8064"/>
+  </linearGradient>
+  <style>
+    .fur { fill:url(#furGrad); }
+    .furDk { fill:#9C8064; }
+    .strap { fill:#E29A3E; }
+    .strapDk { fill:#C87F24; }
+    .hi { fill:#FFFFFF; }
+  </style>
+</defs>
+
+<ellipse cx="200" cy="522" rx="110" ry="15" fill="#000" opacity="0.15"/>
+
+<g id="legLeft">
+  <g transform="translate(162,372) rotate(-6)">
+    <rect x="-30" y="0" width="60" height="96" rx="28" class="fur" stroke="#2B2420" stroke-width="6"/>
+    <ellipse cx="0" cy="104" rx="34" ry="22" class="furDk" stroke="#2B2420" stroke-width="6"/>
+  </g>
+</g>
+<g id="legRight">
+  <g transform="translate(238,372) rotate(6)">
+    <rect x="-30" y="0" width="60" height="96" rx="28" class="fur" stroke="#2B2420" stroke-width="6"/>
+    <ellipse cx="0" cy="104" rx="34" ry="22" class="furDk" stroke="#2B2420" stroke-width="6"/>
+  </g>
+</g>
+
+<g id="body">
+  <path d="M 128,218 C 118,260 112,310 118,352 C 120,368 128,380 150,386 L 250,386
+           C 272,380 280,368 282,352 C 288,310 282,260 272,218 C 252,206 148,206 128,218 Z"
+        class="fur" stroke="#2B2420" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="156" cy="248" rx="26" ry="34" class="hi" opacity="0.14"/>
+  <line x1="200" y1="226" x2="200" y2="340" stroke="#9C8064" stroke-width="3" opacity="0.6"/>
+  <path d="M 126,344 C 124,364 132,380 152,386 L 248,386 C 268,380 276,364 274,344
+           C 268,336 132,336 126,344 Z" class="strap" stroke="#2B2420" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M 200,344 L 200,382" stroke="#C87F24" stroke-width="4"/>
+  <path d="M 150,216 L 176,216 L 228,344 L 206,350 Z" class="strap" stroke="#2B2420" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 224,216 L 250,216 L 194,350 L 172,344 Z" class="strap" stroke="#2B2420" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="200" cy="278" r="6" class="strapDk" stroke="#2B2420" stroke-width="2.5"/>
+  <circle cx="200" cy="300" r="7" class="strapDk" stroke="#2B2420" stroke-width="3"/>
+</g>
+
+<!-- tail, centered low on the back, visible between the legs -->
+<g id="tail">
+  <circle cx="200" cy="360" r="28" class="fur" stroke="#2B2420" stroke-width="6"/>
+  <circle cx="200" cy="364" r="13" class="furDk"/>
+</g>
+
+<g id="armLeft">
+  <g transform="rotate(-16 122 224)">
+    <rect x="95" y="224" width="54" height="128" rx="26" class="fur" stroke="#2B2420" stroke-width="6"/>
+    <circle cx="122" cy="356" r="30" class="furDk" stroke="#2B2420" stroke-width="6"/>
+  </g>
+</g>
+<g id="armRight">
+  <g transform="rotate(16 278 224)">
+    <rect x="251" y="224" width="54" height="128" rx="26" class="fur" stroke="#2B2420" stroke-width="6"/>
+    <circle cx="278" cy="356" r="30" class="furDk" stroke="#2B2420" stroke-width="6"/>
+  </g>
+</g>
+
+<g id="head">
+  <g transform="rotate(-10,127,61)">
+    <circle cx="127" cy="61" r="32" class="fur" stroke="#2B2420" stroke-width="6"/>
+    <circle cx="123" cy="57" r="16" class="furDk"/>
+  </g>
+  <g transform="rotate(6,274,55)">
+    <circle cx="274" cy="55" r="38" class="fur" stroke="#2B2420" stroke-width="6"/>
+    <circle cx="278" cy="51" r="20" class="furDk"/>
+  </g>
+  <circle cx="200" cy="130" r="94" class="fur" stroke="#2B2420" stroke-width="6"/>
+  <ellipse cx="166" cy="92" rx="34" ry="26" class="hi" opacity="0.16"/>
+  <path d="M 168,46 C 164,24 176,8 182,26 C 186,10 200,-4 202,16
+           C 208,2 222,2 220,20 C 232,10 244,18 236,32
+           C 226,28 206,30 200,40 C 188,34 176,36 168,46 Z"
+        class="fur" stroke="#2B2420" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M 200,70 C 196,100 196,150 200,200" fill="none" stroke="#9C8064" stroke-width="3" opacity="0.5"/>
+</g>
+</svg>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Funny — Animation playground (round3-a)</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background:#171513; color:#f7f1e8; }
+* { box-sizing:border-box }
+body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; }
+main { width:min(920px,100%); display:grid; grid-template-columns:minmax(260px,1fr) minmax(240px, .8fr); gap:28px; align-items:center; }
+.stage { min-height:560px; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 40%,#504235,#25201c 70%); border:1px solid #695747; border-radius:24px; overflow:hidden; }
+.stage svg { width:min(100%,400px); height:auto; overflow:visible; }
+.panel { display:grid; gap:18px; }
+h1 { margin:0; font-size:2rem } p { color:#cbbfb1; line-height:1.5; margin:0 }
+fieldset { border:1px solid #665747; border-radius:14px; padding:14px; display:flex; flex-wrap:wrap; gap:8px; }
+legend { padding:0 6px; color:#e7b66c; }
+button { border:1px solid #806a53; color:#f8eee0; background:#382d24; padding:10px 14px; border-radius:10px; cursor:pointer; }
+button[aria-pressed="true"] { background:#bd7624; border-color:#e7ae60; color:#1e1710; font-weight:700; }
+button:focus-visible { outline:3px solid #f6c978; outline-offset:3px; }
+small { color:#b9aa99; line-height:1.5 }
+@media(max-width:700px){ main{grid-template-columns:1fr}.stage{min-height:480px} }
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="stage" aria-label="Aperçu animé de Funny"><div id="character">Chargement de Funny…</div></section>
+  <section class="panel">
+    <h1>Funny — Animation playground (round3-a)</h1>
+    <p>Prototype basé sur les SVG round3-a : mécanique CSS (keyframes, transform-origin par
+      articulation) héritée de gpt-base, silhouette/palette héritée de candidate-2-r2.</p>
+    <fieldset><legend>Animation</legend>
+      <button data-animation="idle" aria-pressed="true">Idle</button>
+      <button data-animation="walk" aria-pressed="false">Marche</button>
+      <button data-animation="sit" aria-pressed="false">Assis</button>
+    </fieldset>
+    <fieldset><legend>Expression</legend>
+      <button data-expression="happy" aria-pressed="true">Joyeux</button>
+      <button data-expression="neutral" aria-pressed="false">Neutre</button>
+      <button data-expression="sad" aria-pressed="false">Triste</button>
+      <button data-expression="surprised" aria-pressed="false">Surpris</button>
+      <button data-expression="love" aria-pressed="false">Amour</button>
+      <button data-expression="angry" aria-pressed="false">Fâché</button>
+      <button data-expression="sleep" aria-pressed="false">Dodo</button>
+    </fieldset>
+    <fieldset><legend>Orientation</legend>
+      <button data-view="front" aria-pressed="true">Face</button>
+      <button data-view="side" aria-pressed="false">Profil</button>
+      <button data-view="back" aria-pressed="false">Dos</button>
+    </fieldset>
+    <small>Pour tester en local : lance un serveur HTTP dans ce dossier (par exemple
+      <code>python -m http.server 8000</code>) puis ouvre <code>http://localhost:8000</code>.
+      Le chargement via fetch ne fonctionne pas depuis une URL file://. La vue de dos n'a pas
+      d'expression (un dos n'a pas de visage), les boutons d'expression sont alors sans effet.</small>
+  </section>
+</main>
+<script>
+const host = document.querySelector('#character');
+let view = 'front';
+async function loadView() {
+  const response = await fetch(`funny-${view}.svg`);
+  if (!response.ok) throw new Error('Impossible de charger le SVG.');
+  host.innerHTML = await response.text();
+  const svg = host.querySelector('svg');
+  svg.dataset.animation = document.querySelector('[data-animation][aria-pressed="true"]').dataset.animation;
+  if (view !== 'back') svg.dataset.expression = document.querySelector('[data-expression][aria-pressed="true"]').dataset.expression;
+}
+document.querySelectorAll('[data-animation]').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('[data-animation]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+  const svg = host.querySelector('svg'); if (svg) svg.dataset.animation = button.dataset.animation;
+}));
+document.querySelectorAll('[data-expression]').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('[data-expression]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+  const svg = host.querySelector('svg'); if (svg && view !== 'back') svg.dataset.expression = button.dataset.expression;
+}));
+document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', async () => {
+  view = button.dataset.view;
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+  try { await loadView(); } catch (e) { host.textContent = e.message; }
+}));
+loadView().catch(e => host.textContent = e.message);
+</script>
+</body>
+</html>
