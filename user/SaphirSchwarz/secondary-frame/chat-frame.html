@@ -101,6 +101,7 @@
     border-bottom: 1px solid rgba(217, 201, 138, 0.14); word-wrap: break-word; overflow-wrap: anywhere; animation: msg-in .35s ease-out; }
   .msg .pronom { margin-left: 6px; font-size: 16px; line-height: 1; color: var(--gold-bright); text-shadow: 0 0 6px rgba(106, 63, 224, 0.8); }
   .msg .pronom:empty { display: none; }
+  .msg .ciel { margin-left: 5px; font-size: 13px; line-height: 1; color: var(--gold-bright); text-shadow: 0 0 6px rgba(106, 63, 224, 0.8); }
   .msg .nom { font-weight: 600; text-shadow: 0 0 6px rgba(106, 63, 224, 0.8), 0 0 2px #000; }
   .msg .constellation { position: static; width: auto; height: auto; animation: none; margin: 3px 0 0; }
   .msg .corps { display: flex; align-items: flex-start; gap: 10px; }
@@ -203,6 +204,18 @@
       };
       return lire('https://api.ivr.fi/v2/twitch/badges/global').then(function () { return lire('https://api.ivr.fi/v2/twitch/badges/channel?login=' + encodeURIComponent(chaine)); });
     }
+    // Constellations deja dans le ciel des viewers (liste de la branche ciel-data) : petit symbole a cote du pseudo.
+    let dansCiel = new Set();
+    function marquerCiel() {
+      boite.querySelectorAll('.msg').forEach(function (m) { const e = m.querySelector('.ciel'); if (e) e.hidden = !dansCiel.has(m.dataset.login); });
+    }
+    function chargerCiel() {
+      fetch('https://raw.githubusercontent.com/lchouville/StreamOverlay/ciel-data/ciel.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { dansCiel = new Set((j.viewers || []).map(function (v) { return v.login; })); marquerCiel(); })
+        .catch(function (e) { console.warn('[chat] ciel indisponible', e); });
+    }
+    chargerCiel(); setInterval(chargerCiel, 60000);
     function ajouter(msg) {
       ChatMinuteur.depuisMessage(msg, document.getElementById('chat-haut'));   // recompense de points avec duree : lance le minuteur
       ChatModos.depuisMessage(msg, document.getElementById('chat-rect'));      // !modere / !annonce
@@ -237,7 +250,8 @@
         });
         const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = msg.nom; nom.style.color = clair(msg.tags.color);
         const pronom = document.createElement('span'); pronom.className = 'pronom'; pronom.textContent = ChatPronoms.symbole(msg.login); pronom.style.color = ChatPronoms.couleur(msg.login);
-        tete.appendChild(nom); tete.appendChild(pronom); groupe.appendChild(tete);
+        const ciel = document.createElement('span'); ciel.className = 'ciel'; ciel.textContent = '✦'; ciel.title = 'Dans le ciel'; ciel.hidden = !dansCiel.has(msg.login);
+        tete.appendChild(nom); tete.appendChild(pronom); tete.appendChild(ciel); groupe.appendChild(tete);
         const cs = document.createElement('div'); cs.className = 'constellation'; cs.appendChild(Constellations.dessin(msg.login, msg.tags.color));
         const corps = document.createElement('div'); corps.className = 'corps'; const tx = document.createElement('div'); tx.className = 'textes';
         corps.appendChild(cs); corps.appendChild(tx); groupe.appendChild(corps);
