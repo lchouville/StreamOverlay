@@ -211,3 +211,8 @@ html, body {
 @keyframes const-pop { 0% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes const-scint { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
 @keyframes const-pulse { 0%, 100% { filter: none; } 40% { filter: brightness(1.8) drop-shadow(0 0 8px rgba(243, 230, 179, 0.9)); } }
+
+/* Presidence du chat (voir chat-titres.js) : bandeau d'une ligne au-dessus du chat, dans les cadres principaux. */
+#titres { position: absolute; left: 1500px; width: 420px; box-sizing: border-box; padding: 3px 12px 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 5; border: 1px solid var(--gold); border-radius: 14px; background: linear-gradient(180deg, var(--navy-light), var(--navy-deep)); box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 8px rgba(106, 63, 224, 0.4); font: 11px 'Cinzel', serif; letter-spacing: 0.1em; color: var(--gold); }
+#titres[hidden] { display: none; }
+#titres b { font: 600 16px 'Poppins', sans-serif; letter-spacing: 0; color: var(--gold-bright); margin-left: 6px; }

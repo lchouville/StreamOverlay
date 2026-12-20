@@ -70,6 +70,9 @@ var ecouterChatTwitch = (function () {
     var attente = 1000;
     (function ouvrir() {
       var ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+      var vu = Date.now(), garde = setInterval(function () {   // Twitch PING toutes les ~5 min : silence > 7 min = connexion morte sans onclose
+        if (Date.now() - vu > 420000) ws.close();
+      }, 30000);
       ws.onopen = function () {
         attente = 1000;
         ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
@@ -78,12 +81,14 @@ var ecouterChatTwitch = (function () {
         ws.send('JOIN #' + CHAINE);
       };
       ws.onmessage = function (ev) {
+        vu = Date.now();
         String(ev.data).split('\r\n').forEach(function (ligne) {
           if (ligne.indexOf('PING') === 0) { ws.send('PONG' + ligne.slice(4)); return; }
+          if (/ RECONNECT\b/.test(ligne)) { ws.close(); return; }   // Twitch demande de se reconnecter
           traiter(CHAINE, c, ligne);
         });
       };
-      ws.onclose = function () { setTimeout(ouvrir, attente); attente = Math.min(attente * 2, 60000); };
+      ws.onclose = function () { clearInterval(garde); setTimeout(ouvrir, attente); attente = Math.min(attente * 2, 60000); };
     })();
   }
 
