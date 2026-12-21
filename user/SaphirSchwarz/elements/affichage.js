@@ -1,6 +1,6 @@
-// Affiche ou cache toute la page d'une source OBS : "!chat on|off", "!alerte on|off", "!banniere on|off" (modos, streamer et ElweCelebrindal).
+// Affiche ou cache toute la page d'une source OBS : "!chat on|off", "!alerte on|off", "!banner on|off" (modos, streamer et ElweCelebrindal).
 // Etat garde 12 h dans le localStorage ; l'historique rejoue ne compte qu'une fois. La page continue d'ecouter le chat (rien n'est perdu).
-// Charger apres twitch-chat.js ; Affichage.init('chat' | 'alerte' | 'banniere').
+// Charger apres twitch-chat.js ; Affichage.init('chat' | 'alerte' | 'banner').
 var Affichage = (function () {
   var SESSION = 12 * 3600000;
   return {

@@ -27,7 +27,8 @@
 - `!chat off` : cache le chat à l'écran
 - `!chat on` : le réaffiche
 - `!alerte off` / `!alerte on` : cache ou réaffiche les alertes
-- `!banniere off` / `!banniere on` : cache ou réaffiche les bannières
+- `!banner off` / `!banner on` : cache ou réaffiche les bannières
+- `!banner follow sub subgift donnator` : choisit les bannières affichées et leur ordre (liste enregistrée, ex. `!banner sub follow`)
 
 - `!timer <durée> [intitulé]` : minuteur dans le chat (ex. `!timer 5m Pause`)
 
