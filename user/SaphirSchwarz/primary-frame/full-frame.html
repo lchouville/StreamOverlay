@@ -31,15 +31,8 @@
   spawnPaquesConstellations(deco);
   spawnNouvelAnConstellations(deco);
 </script>
-<!-- Chat Twitch integre au cadre : plus besoin d'ajouter la source chat-frame dans OBS (?chat=0 pour le masquer, ?chaine=... transmis). -->
-<script>
-  if (new URLSearchParams(location.search).get('chat') !== '0') {
-    const f = document.createElement('iframe');
-    f.src = '../secondary-frame/chat-frame.html' + location.search;
-    f.title = 'Chat';
-    f.style.cssText = 'position:absolute;left:1500px;top:325px;width:420px;height:755px;border:0;background:transparent';
-    document.body.appendChild(f);
-  }
-</script>
+<script src="../elements/twitch-chat.js"></script>
+<script src="../elements/chat-mode.js"></script>
+<script src="../elements/chat-embed.js"></script>
 </body>
 </html>
