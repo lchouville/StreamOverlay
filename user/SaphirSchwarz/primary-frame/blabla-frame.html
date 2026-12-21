@@ -109,7 +109,7 @@
 
   ChatMode.init(mode => {                                                   // !mode normal / lent / ciel
     const sky = document.getElementById('sky-rect'), iframe = sky.querySelector('iframe');
-    sky.hidden = skySnow.hidden = mode === 'normal';
+    sky.hidden = skySnow.hidden = mode === 'normal' || mode === 'chat';
     iframe.hidden = mode !== 'ciel';
     iframe.src = mode === 'ciel' ? '../ciel.html?auto=1&mini=1' : 'about:blank';   // cache : le ciel ne tourne pas
     document.getElementById('constellations').hidden = mode === 'ciel';
@@ -126,15 +126,6 @@
   placeMedallion(gameRect, 'sapphire', 50, 0, 50);
   placeMedallion(gameRect, 'sapphire', 50, 100, 50);
 </script>
-<!-- Chat Twitch integre au cadre : plus besoin d'ajouter la source chat-frame dans OBS (?chat=0 pour le masquer, ?chaine=... transmis). -->
-<script>
-  if (new URLSearchParams(location.search).get('chat') !== '0') {
-    const f = document.createElement('iframe');
-    f.src = '../secondary-frame/chat-frame.html' + location.search;
-    f.title = 'Chat';
-    f.style.cssText = 'position:absolute;left:1500px;top:325px;width:420px;height:755px;border:0;background:transparent';
-    document.body.appendChild(f);
-  }
-</script>
+<script src="../elements/chat-embed.js"></script>
 </body>
 </html>

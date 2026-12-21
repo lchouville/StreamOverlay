@@ -103,10 +103,10 @@
   spawnNouvelAnConstellations(document.getElementById('bg-stars'));
   spawnSnowCadre(document.getElementById('bg-stars'), { x: 30, y: 195, w: 1440, h: 810 });
   spawnSnowCadre(document.getElementById('bg-stars'), { x: 1500, y: 80, w: 420, h: 240 });
-  // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, cam, chat.
-  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 80, w: 420, h: 240 }, { x: 1500, y: 360, w: 420, h: 700 }] });
+  // Zones ou une constellation ne naît pas (elle y passe derriere) : jeu, cam + chat (colonne de droite).
+  Constellations.init(document.getElementById('constellations'), { cachees: [{ x: 30, y: 195, w: 1440, h: 810 }, { x: 1500, y: 80, w: 420, h: 980 }] });
 
-  ChatMode.init(mode => { document.getElementById('constellations').hidden = mode !== 'normal'; });   // !mode : pas de petit cadre ici
+  ChatMode.init(mode => { document.getElementById('constellations').hidden = mode !== 'normal' && mode !== 'chat'; });   // !mode : pas de petit cadre ici ; !mode chat : le chat monte jusqu'au cadre de la cam
 
   const gameRect = document.getElementById('game-rect');
   placeMedallion(gameRect, 'sunburst', 68, 0, 0);
@@ -124,15 +124,6 @@
   placeMedallion(camRect, 'sunburst', 38, 0, 100);
   placeMedallion(camRect, 'sunburst', 38, 100, 100);
 </script>
-<!-- Chat Twitch integre au cadre : plus besoin d'ajouter la source chat-frame dans OBS (?chat=0 pour le masquer, ?chaine=... transmis). -->
-<script>
-  if (new URLSearchParams(location.search).get('chat') !== '0') {
-    const f = document.createElement('iframe');
-    f.src = '../secondary-frame/chat-frame.html' + location.search;
-    f.title = 'Chat';
-    f.style.cssText = 'position:absolute;left:1500px;top:325px;width:420px;height:755px;border:0;background:transparent';
-    document.body.appendChild(f);
-  }
-</script>
+<script src="../elements/chat-embed.js" data-top="305"></script>
 </body>
 </html>
