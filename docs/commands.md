@@ -23,6 +23,11 @@
 - `!mode lent` : elles flottent seulement dans le petit cadre (scène chat)
 - `!mode ciel` : le petit cadre montre le ciel, sans constellations flottantes
 
+- `!chat off` : cache le chat à l'écran
+- `!chat on` : le réaffiche
+- `!alerte off` / `!alerte on` : cache ou réaffiche les alertes
+- `!banniere off` / `!banniere on` : cache ou réaffiche les bannières
+
 - `!timer <durée> [intitulé]` : minuteur dans le chat (ex. `!timer 5m Pause`)
 
 - `!chrono set <durée>` : relance le compte à rebours (ex. `!chrono set 10m`)
