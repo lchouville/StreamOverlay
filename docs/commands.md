@@ -22,6 +22,7 @@
 - `!mode normal` : constellations flottantes sur toute la scène
 - `!mode lent` : elles flottent seulement dans le petit cadre (scène chat)
 - `!mode ciel` : le petit cadre montre le ciel, sans constellations flottantes
+- `!mode chat` : le chat prend toute la hauteur
 
 - `!chat off` : cache le chat à l'écran
 - `!chat on` : le réaffiche
