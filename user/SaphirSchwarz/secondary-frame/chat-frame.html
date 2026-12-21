@@ -277,8 +277,12 @@
       if (meme) div.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
     }
     ChatModos.reprendre(document.getElementById('chat-rect'));
-    // Historique d'abord (messages deja envoyes avant l'ouverture), puis le direct.
-    chargerBadges().then(function () { return ecouterChatTwitch.historique(chaine, ajouter); }).then(function () { ecouterChatTwitch(chaine, ajouter); });
+    // Direct ecoute des l'ouverture (mis en file), badges et historique charges en parallele, puis tout est rejoue dans l'ordre (sans doublon).
+    const histo = [], file = [], vus = new Set(); let pret = false;
+    const unique = function (m) { const id = m.tags.id; if (id) { if (vus.has(id)) return; vus.add(id); } ajouter(m); };
+    ecouterChatTwitch(chaine, function (m) { if (pret) unique(m); else file.push(m); });
+    Promise.all([chargerBadges(), ecouterChatTwitch.historique(chaine, function (m) { histo.push(m); })])
+      .then(function () { histo.forEach(unique); pret = true; file.forEach(unique); });
     // Test du minuteur : ?minuteur=<minutes>
     const mn = parseFloat(new URLSearchParams(location.search).get('minuteur'));
     if (mn > 0) ChatMinuteur.lancer('Stop au mots parasite', Date.now() + mn * 60000, document.getElementById('chat-haut'), 'ElweCelebrindal');
