@@ -106,12 +106,15 @@ var ecouterChatTwitch = (function () {
   // lignes sont passees aux rappels dans l'ordre, avec les memes champs qu'en direct (ts =
   // heure d'origine). Le service ne garde une chaine qu'apres une premiere demande : au tout
   // premier appel l'historique est vide. Renvoie une promesse, resolue meme en cas d'echec.
+  var historiques = {};
   ecouter.historique = function (chaine, surMessage, surEvenement) {
     var CHAINE = String(chaine || '').replace(/^#/, '').toLowerCase();
     if (!CHAINE || !window.fetch) return Promise.resolve();
     var c = { messages: surMessage ? [surMessage] : [], evenements: surEvenement ? [surEvenement] : [] };
-    return fetch('https://recent-messages.robotty.de/api/v2/recent-messages/' + CHAINE)
-      .then(function (r) { return r.json(); })
+    // Une seule demande par page, partagee par tous les ecouteurs.
+    historiques[CHAINE] = historiques[CHAINE] || fetch('https://recent-messages.robotty.de/api/v2/recent-messages/' + CHAINE)
+      .then(function (r) { return r.json(); });
+    return historiques[CHAINE]
       .then(function (j) { (j.messages || []).forEach(function (ligne) { traiter(CHAINE, c, ligne); }); })
       .catch(function (e) { console.warn('[chat] historique indisponible', e); });
   };
