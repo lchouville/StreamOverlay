@@ -11,6 +11,8 @@ function spawnStarField(container, count) {
     if (Math.random() < 0.08) { star.classList.add('bright'); star.style.width = star.style.height = (size + 1.5) + 'px'; }
     star.style.animationDelay = (Math.random() * 3.2).toFixed(2) + 's';
     star.style.animationDuration = (2.4 + Math.random() * 2.4).toFixed(2) + 's';
+    // Fluidite OBS : au-dela de 40, l'etoile reste fixe (140 qui scintillent font tomber le cadre sous 30 images/s).
+    if (i >= 40) { star.style.animation = 'none'; star.style.opacity = '0.45'; }
     container.appendChild(star);
   }
 }
