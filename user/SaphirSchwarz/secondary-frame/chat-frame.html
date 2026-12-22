@@ -90,8 +90,11 @@
   #chat-modos .piste { display: flex; gap: 24px; width: max-content; margin: 0 auto; }
   #chat-modos .noms { overflow: hidden; white-space: nowrap; margin-top: 3px; font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--gold-bright); text-shadow: 0 0 6px rgba(106, 63, 224, 0.8), 0 0 2px #000; }
 
-  /* Haut du panneau : minuteur. */
+  /* Haut du panneau : presidence (voir chat-titres.js, presentee comme l'annonce) puis minuteur. */
   #chat-haut { position: absolute; top: 21px; left: 24px; right: 24px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  #titres { align-self: stretch; padding: 6px 12px 7px; border: 1px solid var(--gold); border-radius: 14px; background: linear-gradient(180deg, var(--navy-light), var(--navy-deep)); box-shadow: 0 0 10px rgba(217, 201, 138, 0.35), inset 0 0 8px rgba(106, 63, 224, 0.4); text-align: center; overflow-wrap: anywhere; font: 11px 'Cinzel', serif; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
+  #titres[hidden] { display: none; }
+  #titres b { display: block; font: 600 17px/1.35 'Poppins', sans-serif; letter-spacing: 0; text-transform: none; }
   #chat-haut #chat-minuteur { position: static; transform: none; }
 
   /* Messages : empiles depuis le bas, les plus anciens s'effacent en haut. */
@@ -107,7 +110,7 @@
   .msg .corps { display: flex; align-items: flex-start; gap: 10px; }
   .msg .textes { flex: 1; min-width: 0; }
   .msg .constellation { flex: none; }
-  .msg .constellation svg { width: 64px; height: auto; margin: 0; }
+  .msg .constellation svg { width: 64px; height: auto; margin: 0; animation: none; will-change: auto; }   /* fixes : 30 scintillements redessinaient le chat */
   .msg .ligne + .ligne { margin-top: 3px; }
   .msg .badge { color: var(--gold-bright); font-size: 12px; margin-right: 4px; text-shadow: 0 0 6px rgba(217, 201, 138, 0.6); }
   .msg img { height: 1.5em; vertical-align: middle; margin: -3px 1px 0; }
@@ -122,7 +125,7 @@
     <div class="ring ring-dotted"></div>
     <div class="ring ring-inner"></div>
     <div id="chat-inner"></div>
-    <div id="chat-haut"></div>
+    <div id="chat-haut"><div id="titres" hidden></div></div>
     <div id="chat-label"><span>Live Chat</span></div>
   </div>
 
@@ -165,6 +168,8 @@
 <script src="../elements/chat-modos.js"></script>
 <script src="../elements/constellations.js"></script>
 <script src="../elements/chat-pronoms.js"></script>
+<script src="../elements/chat-titres.js"></script>
+<script>ChatTitres.init(document.getElementById('titres'));</script>
 <script src="../elements/ciel-regles.js"></script>
 <script src="../elements/ciel-commandes.js"></script>
 <script>CielCommandes.init();   // !ciel / !modo : lance le workflow (jeton ?gh=... une fois, voir ciel-commandes.js)</script>
@@ -222,15 +227,17 @@
         .catch(function (e) { console.warn('[chat] ciel indisponible', e); });
     }
     chargerCiel(); setInterval(chargerCiel, 60000);
-    function ajouter(msg) {
+    function affichable(m) { return bots.indexOf(m.login) < 0 && m.texte.charAt(0) !== '!'; }
+    function ajouter(msg, muet) {   // muet : ancien message de l'historique, commandes prises en compte mais rien a dessiner
       ChatMinuteur.depuisMessage(msg, document.getElementById('chat-haut'));   // recompense de points avec duree : lance le minuteur
       ChatModos.depuisMessage(msg, document.getElementById('chat-rect'));      // !modere / !annonce
-      if (ChatPronoms.depuisMessage(msg)) {                                    // !pronom : mis a jour aussi sur les messages deja affiches
+      if (ChatPronoms.depuisMessage(msg)) {
+        ChatTitres.rafraichir();                                    // !pronom : mis a jour aussi sur les messages deja affiches
         boite.querySelectorAll('.msg[data-login="' + msg.login + '"] .pronom').forEach(function (e) { e.textContent = ChatPronoms.symbole(msg.login); e.style.color = ChatPronoms.couleur(msg.login); });
         const signe = ChatPronoms.symbole(msg.login);                        // la commande est masquee : on confirme dans le chat
-        if (signe) ajouter(Object.assign({}, msg, { texte: 'a choisi son pronom ' + signe, tags: Object.assign({}, msg.tags, { emotes: '' }), bits: 0 }));
+        if (signe) ajouter(Object.assign({}, msg, { texte: 'a choisi son pronom ' + signe, tags: Object.assign({}, msg.tags, { emotes: '' }), bits: 0 }), muet);
       }
-      if (bots.indexOf(msg.login) >= 0 || msg.texte.charAt(0) === '!') return;
+      if (muet || !affichable(msg)) return;
       // emotes : "id:0-4,8-12/id2:6-7" (indices en caracteres Unicode, pas en unites UTF-16)
       const car = Array.from(msg.texte), places = [];
       (msg.tags.emotes || '').split('/').forEach(function (e) {
@@ -285,10 +292,16 @@
     ChatModos.reprendre(document.getElementById('chat-rect'));
     // Direct ecoute des l'ouverture (mis en file), badges et historique charges en parallele, puis tout est rejoue dans l'ordre (sans doublon).
     const histo = [], file = [], vus = new Set(); let pret = false;
-    const unique = function (m) { const id = m.tags.id; if (id) { if (vus.has(id)) return; vus.add(id); } ajouter(m); };
+    const unique = function (m, muet) { const id = m.tags.id; if (id) { if (vus.has(id)) return; vus.add(id); } ajouter(m, muet); };
     ecouterChatTwitch(chaine, function (m) { if (pret) unique(m); else file.push(m); });
-    Promise.all([chargerBadges(), ecouterChatTwitch.historique(chaine, function (m) { histo.push(m); })])
-      .then(function () { histo.forEach(unique); pret = true; file.forEach(unique); });
+    // Delais maximum : un service lent (badges, historique) ne doit pas laisser le chat vide.
+    const auPlus = function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); };
+    Promise.all([auPlus(chargerBadges(), 3000), auPlus(ecouterChatTwitch.historique(chaine, function (m) { histo.push(m); }), 6000)])
+      .then(function () {
+        let trop = histo.filter(affichable).length - MAX;   // seuls les MAX derniers sont dessines
+        histo.forEach(function (m) { unique(m, affichable(m) && trop-- > 0); });
+        pret = true; file.forEach(function (m) { unique(m); });
+      });
     // Test du minuteur : ?minuteur=<minutes>
     const mn = parseFloat(new URLSearchParams(location.search).get('minuteur'));
     if (mn > 0) ChatMinuteur.lancer('Stop au mots parasite', Date.now() + mn * 60000, document.getElementById('chat-haut'), 'ElweCelebrindal');

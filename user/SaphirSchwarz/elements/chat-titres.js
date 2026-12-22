@@ -1,7 +1,7 @@
-// Presidence du chat, dans une petite boite en haut du cadre du chat :
+// Presidence du chat, dans un bandeau en haut du chat (comme l'annonce) :
 //   !president <pseudo> / !presidente <pseudo> (ou en reponse a un message) ; !president off
 // SaphirSchwarz et ElweCelebrindal seulement. Gardee sans expiration, jusqu'a "off", dans le localStorage.
-// Affichee dans la source principale (primary-frame), au-dessus du chat. Charger apres twitch-chat.js, constellations.js et chat-pronoms.js.
+// Affichee par secondary-frame/chat-frame.html. Charger apres twitch-chat.js, constellations.js et chat-pronoms.js.
 var ChatTitres = (function () {
   var ELECTEURS = ['saphirschwarz', 'elwecelebrindal'], couleurs = {}, boite = null, president = {};
   try { president = JSON.parse(localStorage.getItem('saphir-president')) || {}; } catch (e) { /* stockage indisponible */ }
@@ -22,7 +22,7 @@ var ChatTitres = (function () {
   function message(msg) {
     var tags = msg.tags || {}, ts = msg.ts || Date.now();
     if (tags.color) couleurs[msg.login] = tags.color;
-    if (typeof ChatPronoms !== 'undefined' && ChatPronoms.depuisMessage(msg) && boite) afficher();   // source separee du chat : suit les !pronom elle-meme
+    if (typeof ChatPronoms !== 'undefined' && ChatPronoms.depuisMessage(msg) && boite) afficher();
     var parent = tags['reply-parent-display-name'], texte = msg.texte || '';
     if (parent) texte = texte.replace(/^@\S+\s+/, '');              // Twitch prefixe une reponse par "@pseudo "
     var c = /^!pr[eé]sident(e?)(?:\s+(\S+))?\s*$/i.exec(texte);
