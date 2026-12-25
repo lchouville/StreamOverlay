@@ -1,6 +1,6 @@
 // Marques a cote du pseudo dans le chat, gardees sans expiration dans le localStorage d'OBS (jamais publiees : donnees personnelles).
-//   !anniv 24/06 (ou 24/06/1995 pour afficher l'age) : chacun le sien ; !anniv off l'efface. 🎂 le jour J.
-//   !irl @pseudo / !irl @pseudo off : connaissance IRL 🤝 (modos, streamer, SaphirSchwarz et ElweCelebrindal).
+//   !anniv 24/06 (ou 24/06/1995 pour afficher l’age sur l’alerte) : chacun le sien ; !anniv off l'efface. Gateau le jour J.
+//   !irl @pseudo / !irl @pseudo off : connaissance IRL (modos, streamer, SaphirSchwarz et ElweCelebrindal).
 var ChatMarques = (function () {
   var CLE_ANNIV = 'saphir-anniv', CLE_IRL = 'saphir-irl', ELECTEURS = ['saphirschwarz', 'elwecelebrindal'];
   // Relu a chaque fois : plusieurs sources OBS partagent le stockage.
@@ -27,8 +27,6 @@ var ChatMarques = (function () {
   return {
     // Age fete le jour J, 0 si l'annee n'a pas ete donnee.
     age: function (login, ts) { var an = +valeur(login).slice(6); return an ? new Date(ts || Date.now()).getFullYear() - an : 0; },
-    // Texte a cote du pseudo : "🎂 31", "🎂", ou '' hors du jour J.
-    gateau: function (login, ts) { var age = this.age(login, ts); return this.anniv(login, ts) ? '🎂' + (age ? ' ' + age : '') : ''; },
     // Vrai le jour de l'anniversaire (ne le 29/02 : fete le 28 les annees non bissextiles).
     anniv: function (login, ts) {
       var a = valeur(login).slice(0, 5), d = new Date(ts || Date.now());
@@ -44,13 +42,13 @@ var ChatMarques = (function () {
       if (a) {
         var off = /^off$/i.test(a[1]), jour = off ? '' : date(a[1]);
         if ((!off && !jour) || !noter(CLE_ANNIV, msg.login, jour, ts)) return null;
-        return { login: msg.login, texte: off ? 'a retiré son anniversaire' : 'a enregistré son anniversaire 🎂 (' + jour.slice(0, 5) + ')' };
+        return { login: msg.login, texte: off ? 'a retiré son anniversaire' : 'a enregistré son anniversaire (' + jour.slice(0, 5) + ')' };
       }
       var i = /^!irl\s+@?(\w{1,25})(?:\s+(off|remove))?$/i.exec(texte);
       if (!i || (!msg.mod && !msg.streamer && ELECTEURS.indexOf(msg.login) < 0)) return null;
       var cible = i[1].toLowerCase();
       if (!noter(CLE_IRL, cible, !i[2], ts)) return null;
-      return { login: cible, texte: (i[2] ? 'retire ' : 'ajoute ') + i[1] + (i[2] ? ' des' : ' aux') + ' connaissances IRL 🤝' };
+      return { login: cible, texte: (i[2] ? 'retire ' : 'ajoute ') + i[1] + (i[2] ? ' des' : ' aux') + ' connaissances IRL' };
     }
   };
 })();

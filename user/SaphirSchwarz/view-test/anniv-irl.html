@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>SaphirSchwarz - Anniversaire et IRL (demo)</title>
+<style>
+  html, body { margin: 0; width: 1140px; height: 755px; background: #0b1030; overflow: hidden; }
+  iframe { border: 0; position: absolute; }
+</style>
+</head>
+<body>
+  <iframe id="chat" style="left:0; top:0; width:420px; height:755px;" title="Chat"></iframe>
+  <iframe src="../secondary-frame/alert/live.html?test=anniv" style="left:430px; top:250px; width:700px; height:240px;" title="Alerte anniversaire"></iframe>
+<script>
+  // Donnees factices : Alice fete ses 31 ans aujourd'hui et est une connaissance IRL, Bob est une connaissance IRL.
+  const d = new Date(), jour = [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('/');
+  localStorage.setItem('saphir-anniv', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('saphir-anniv') || '{}'), { alice: { v: jour + '/' + (d.getFullYear() - 31), ts: 1 } })));
+  localStorage.setItem('saphir-irl', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('saphir-irl') || '{}'), { alice: { v: true, ts: 1 }, bob: { v: true, ts: 1 } })));
+  document.getElementById('chat').src = '../secondary-frame/chat-frame.html?test=1&chaine=zz_demo';
+</script>
+</body>
+</html>
