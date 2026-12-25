@@ -105,6 +105,7 @@
   .msg .pronom { margin-left: 6px; font-size: 16px; line-height: 1; color: var(--gold-bright); text-shadow: 0 0 6px rgba(106, 63, 224, 0.8); }
   .msg .pronom:empty { display: none; }
   .msg .ciel { margin-left: 5px; font-size: 13px; line-height: 1; color: var(--gold-bright); text-shadow: 0 0 6px rgba(106, 63, 224, 0.8); }
+  .msg .anniv, .msg .irl { margin-left: 5px; font-size: 14px; line-height: 1; }
   .msg .nom { font-weight: 600; text-shadow: 0 0 6px rgba(106, 63, 224, 0.8), 0 0 2px #000; }
   .msg .constellation { position: static; width: auto; height: auto; animation: none; margin: 3px 0 0; }
   .msg .corps { display: flex; align-items: flex-start; gap: 10px; }
@@ -168,6 +169,7 @@
 <script src="../elements/chat-modos.js"></script>
 <script src="../elements/constellations.js"></script>
 <script src="../elements/chat-pronoms.js"></script>
+<script src="../elements/chat-marques.js"></script>
 <script src="../elements/chat-titres.js"></script>
 <script>ChatTitres.init(document.getElementById('titres'));</script>
 <script src="../elements/ciel-regles.js"></script>
@@ -237,6 +239,14 @@
         const signe = ChatPronoms.symbole(msg.login);                        // la commande est masquee : on confirme dans le chat
         if (signe) ajouter(Object.assign({}, msg, { texte: 'a choisi son pronom ' + signe, tags: Object.assign({}, msg.tags, { emotes: '' }), bits: 0 }), muet);
       }
+      const marque = ChatMarques.depuisMessage(msg);                  // !anniv / !irl : mis a jour aussi sur les messages deja affiches
+      if (marque) {
+        boite.querySelectorAll('.msg[data-login="' + marque.login + '"]').forEach(function (g) {
+          const a = g.querySelector('.anniv'); a.textContent = ChatMarques.gateau(marque.login); a.hidden = !a.textContent;
+          g.querySelector('.irl').hidden = !ChatMarques.irl(marque.login);
+        });
+        ajouter(Object.assign({}, msg, { texte: marque.texte, tags: Object.assign({}, msg.tags, { emotes: '' }), bits: 0 }), muet);
+      }
       if (muet || !affichable(msg)) return;
       // emotes : "id:0-4,8-12/id2:6-7" (indices en caracteres Unicode, pas en unites UTF-16)
       const car = Array.from(msg.texte), places = [];
@@ -264,7 +274,11 @@
         const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = msg.nom; nom.style.color = clair(msg.tags.color);
         const pronom = document.createElement('span'); pronom.className = 'pronom'; pronom.textContent = ChatPronoms.symbole(msg.login); pronom.style.color = ChatPronoms.couleur(msg.login);
         const ciel = document.createElement('span'); ciel.className = 'ciel'; ciel.textContent = '✦'; ciel.title = 'Dans le ciel'; ciel.hidden = !dansCiel.has(msg.login);
-        tete.appendChild(nom); tete.appendChild(pronom); tete.appendChild(ciel); groupe.appendChild(tete);
+        tete.appendChild(nom); tete.appendChild(pronom); tete.appendChild(ciel);
+        [['anniv', ChatMarques.gateau(msg.login, msg.ts), 'Anniversaire'], ['irl', ChatMarques.irl(msg.login) ? '🤝' : '', 'Connaissance IRL']].forEach(function (p) {
+          const e = document.createElement('span'); e.className = p[0]; e.textContent = p[1]; e.title = p[2]; e.hidden = !p[1]; tete.appendChild(e);
+        });
+        groupe.appendChild(tete);
         const cs = document.createElement('div'); cs.className = 'constellation'; cs.appendChild(Constellations.dessin(msg.login, msg.tags.color));
         const corps = document.createElement('div'); corps.className = 'corps'; const tx = document.createElement('div'); tx.className = 'textes';
         corps.appendChild(cs); corps.appendChild(tx); groupe.appendChild(corps);

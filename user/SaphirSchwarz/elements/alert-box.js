@@ -9,6 +9,7 @@ const ALERT_ICONS = {
   raid:        '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c3.500 3 5 7 4 12h-8c-1-5 .5-9 4-12z"/><circle cx="12" cy="9" r="1.700"/><path d="M8 12l-3 4 3 .5M16 12l3 4-3 .5M10.500 18c0 1.500.500 3 1.500 4 1-1 1.500-2.500 1.500-4"/></svg>',
   streak:      '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 3.500-3 5.500-3 9.500a3 3 0 0 0 6 0c0-1-.4-1.800-1-2.500 3.200 1.500 5 4 5 7a7 7 0 0 1-14 0c0-6 5-8 7-14z" fill="#f3e6b3" fill-opacity=".25"/></svg>',
   points:      '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 7-8 13L4 9z" fill="#f3e6b3" fill-opacity=".25"/><path d="M4 9h16M9 9l3-7 3 7M9 9l3 13 3-13"/></svg>',
+  anniv:       '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8M2 21h20M4 16c2 2 4 2 5.300 0 1.400 2 4 2 5.400 0 1.300 2 3.300 2 5.300 0M8 11V8M12 11V8M16 11V8"/><path d="M8 4v1M12 4v1M16 4v1" stroke-width="2.500"/></svg>',
   donation:    '<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6b3" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1-3 2.3c0 3 6 1.4 6 4.3 0 1.4-1.3 2.4-3 2.4s-3-1-3-2.4" stroke-linecap="round"/></svg>'
 };
 
@@ -22,6 +23,7 @@ const ALERT_KINDS = {
   raid:        { label: 'Raid',             detail: a => a.amount + ' viewers arrivent !' },
   streak:      { label: 'Serie de visionnage', detail: a => a.amount + ' visionnages de suite' + (a.points ? ' - +' + a.points + ' points' : '') },
   points:      { label: 'Points de chaine', detail: a => (a.reward || 'Recompense') + (a.amount ? ' - ' + a.amount + ' saphirs' : '') },
+  anniv:       { label: 'Joyeux anniversaire', detail: a => (a.age ? a.age + ' ans ! ' : '') + 'Toute la constellation te le souhaite !' },
   donation:    { label: 'Don',              detail: () => 'Merci pour ta generosite !' }
 };
 
@@ -35,6 +37,7 @@ const ALERT_DEMO = {
   raid:        { type: 'raid', user: 'Yuuki', amount: 42, live: true },
   streak:      { type: 'streak', user: 'StarGazer', amount: 60, points: 450, live: true },
   points:      { type: 'points', user: 'StarGazer', reward: 'Stop au mots parasite', amount: 5000, live: true },
+  anniv:       { type: 'anniv', user: 'StarGazer', age: 31, live: true },
   donation:    { type: 'donation', user: 'StarGazer', amount: 10, message: 'Merci pour le live !' }
 };
 
@@ -184,6 +187,7 @@ function _alertArrivee(stage, a) {
     case 'sub':   _alertComete(stage, { dx: -230, dy: -150, tail: 170, size: 7 }); return 900;
     case 'resub': _alertComete(stage, { dx: 240, dy: -140, tail: 190, size: 7, color: '#b9a2ff' });
                   _alertComete(stage, { dx: 200, dy: -170, tail: 110, size: 4, color: '#f3e6b3', delay: 0.12 }); return 1000;
+    case 'anniv':
     case 'gift': {                                            // pluie de meteores, plus fournie pour un gros lot
       const n = Math.min(3 + (a.amount || 1), 9);
       for (let i = 0; i < n; i++) _alertComete(stage, { dx: -200 + alea(120), dy: -170 + alea(90), tail: 90 + Math.random() * 70, size: 3 + Math.random() * 3, color: '#9fe0ff', delay: i * 0.1, dur: 0.7 });

@@ -12,7 +12,7 @@
      dans le chat (StreamElements, Streamlabs, Fossabot, Nightbot, Moobot, Wizebot) ; ?bots=a,b autres bots ;
      ?motif=regexp si le message du bot n'est pas reconnu (le 1er groupe est le pseudo).
      ?chaine=... autre chaine ; ?ms=... duree d'affichage (defaut 6000) ;
-     Tests sans chat : ?demo=1 (toutes les alertes en boucle) ou ?test=follow|sub|resub|gift|cheer|raid|streak|points (une seule, en boucle). */
+     Tests sans chat : ?demo=1 (toutes les alertes en boucle) ou ?test=follow|sub|resub|gift|cheer|raid|streak|points|anniv (une seule, en boucle). */
   body { width: 700px; height: 240px; }
   #stage { position: absolute; inset: 0; }
 </style>
@@ -23,6 +23,7 @@
 <script src="../../elements/stars.js"></script>
 <script src="../../elements/twitch-chat.js"></script>
 <script src="../../elements/alert-box.js"></script>
+<script src="../../elements/chat-marques.js"></script>
 <script src="../../elements/affichage.js"></script>
 <script>Affichage.init('alerte');</script>
 <script>
@@ -30,7 +31,7 @@
   const push = createAlertQueue(stage);
 
   // Alertes de test : boucle sur les modeles d'ALERT_DEMO (gift en version "live" avec un destinataire).
-  const MODELES = { follow: { type: 'follow', live: true, user: '' }, sub: ALERT_DEMO.sub, resub: ALERT_DEMO.resub, cheer: ALERT_DEMO.cheer, raid: ALERT_DEMO.raid, streak: ALERT_DEMO.streak, points: ALERT_DEMO.points,
+  const MODELES = { follow: { type: 'follow', live: true, user: '' }, sub: ALERT_DEMO.sub, resub: ALERT_DEMO.resub, cheer: ALERT_DEMO.cheer, raid: ALERT_DEMO.raid, streak: ALERT_DEMO.streak, points: ALERT_DEMO.points, anniv: ALERT_DEMO.anniv,
                     gift: { type: 'gift', live: true, user: 'Tiwi64', recipient: 'Yuuki', amount: 1 } };
   const test = params.get('test'), demo = params.has('demo');
   if (demo || test) {
@@ -49,6 +50,17 @@
         if (i >= 0) annonces.splice(i, 1); else push(a);
       }, 8000);
     });
+    // Anniversaire (!anniv, enregistre par le chat) : une alerte au premier message du jour.
+    function feter(msg) {
+      if (msg.texte.charAt(0) === '!' || !ChatMarques.anniv(msg.login, msg.ts)) return;
+      const jour = new Date(msg.ts).toDateString();
+      let faits = {}; try { faits = JSON.parse(localStorage.getItem('saphir-anniv-alerte')) || {}; } catch (e) { /* stockage indisponible */ }
+      if (faits[msg.login] === jour) return;
+      faits[msg.login] = jour;
+      try { localStorage.setItem('saphir-anniv-alerte', JSON.stringify(faits)); } catch (e) { /* stockage indisponible */ }
+      push({ type: 'anniv', live: true, user: msg.nom, age: ChatMarques.age(msg.login, msg.ts) });
+    }
+    ecouterChatTwitch(params.get('chaine') || 'saphirschwarz', feter);
     // En direct : messages (bits, follows annonces par un bot) et annonces (subs, resubs, gifts, raids) du chat.
     ecouterChatTwitch(params.get('chaine') || 'saphirschwarz',
       msg => { const f = alerteFollowDepuisBot(msg, bots, motif); if (f) { annonces.push(Date.now()); push(f); } else { const p = alerteRecompenseDepuisBot(msg, bots); push(p || alerteDepuisMessage(msg)); } },
