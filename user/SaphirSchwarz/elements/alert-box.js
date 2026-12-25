@@ -23,7 +23,7 @@ const ALERT_KINDS = {
   raid:        { label: 'Raid',             detail: a => a.amount + ' viewers arrivent !' },
   streak:      { label: 'Serie de visionnage', detail: a => a.amount + ' visionnages de suite' + (a.points ? ' - +' + a.points + ' points' : '') },
   points:      { label: 'Points de chaine', detail: a => (a.reward || 'Recompense') + (a.amount ? ' - ' + a.amount + ' saphirs' : '') },
-  anniv:       { label: 'Joyeux anniversaire', detail: a => (a.age ? a.age + ' ans ! ' : '') + 'Toute la constellation te le souhaite !' },
+  anniv:       { label: 'Joyeux anniversaire', detail: a => a.age ? a.age + ' ans aujourd’hui !' : 'Toute la constellation te le souhaite !' },
   donation:    { label: 'Don',              detail: () => 'Merci pour ta generosite !' }
 };
 

@@ -8,7 +8,7 @@
 
 - `!pronom il` / `elle` / `iel` : affiche un symbole (:male_sign: :female_sign: :transgender_symbol:) à côté de ton pseudo en bleu, rose ou violet, et t’ajoute au ciel du live (`!pronom off` efface le symbole)
 
-- `!anniv 24/06` (ou `24/06/1995` pour afficher ton âge) : le jour J, un :birthday: à côté de ton pseudo et une alerte à ton premier message (`!anniv off` efface la date)
+- `!anniv 24/06` (ou `24/06/1995` pour afficher ton âge dans l’alerte) : le jour J, un :birthday: à côté de ton pseudo et une alerte à ton premier message (`!anniv off` efface la date)
 
 ## :shield: Modos
 *`!modere` et `!annonce` marchent aussi pour SaphirSchwarz et ElweCelebrindal sans le badge modérateur.*
